@@ -1,0 +1,35 @@
+$def with (perfil)
+$var titulo: Mi cuenta
+$var seccion: cuenta
+<section>
+  <h1>Mi cuenta</h1>
+
+  <dl class="datos tarjeta">
+    <div class="dato">
+      <dt>Nombre</dt>
+      <dd>$perfil['nombre']</dd>
+    </div>
+    <div class="dato">
+      <dt>Correo electrónico</dt>
+      <dd>$perfil['correo']</dd>
+    </div>
+    <div class="dato">
+      <dt>Instrumento principal</dt>
+      <dd>$(perfil['instrumento'] or 'Sin especificar')</dd>
+    </div>
+    <div class="dato">
+      <dt>Aviso de Privacidad</dt>
+      <dd>Aceptado el $fecha(perfil['aviso_fecha']) a las $hora(perfil['aviso_fecha']) (versión $perfil['aviso_version'])</dd>
+    </div>
+    <div class="dato">
+      <dt>Miembro desde</dt>
+      <dd>$fecha(perfil['fecha_registro'])</dd>
+    </div>
+  </dl>
+
+  <div class="acciones acciones-columna">
+    <a class="boton" href="/editar_cuenta">Editar mis datos</a>
+    <a class="boton boton-secundario" href="/cambiar_password">Cambiar contraseña</a>
+    <a class="boton boton-peligro-borde" href="/eliminar_cuenta">Eliminar mi cuenta</a>
+  </div>
+</section>

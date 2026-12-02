@@ -1,0 +1,19 @@
+$def with (cancion)
+$var titulo: Eliminar canción
+$var seccion: repertorio
+$ token = cancion['token']
+<section>
+  <h1>Eliminar canción</h1>
+
+  <p class="conversion-cancion"><strong>$cancion['titulo']</strong> <span class="conversion-artista">$cancion['artista']</span></p>
+
+  <p class="aviso aviso-error" role="alert">Se eliminarán la canción, sus secciones y sus archivos. Esta acción no se puede deshacer</p>
+
+  <form method="post" action="/borrar_cancion/$token" class="formulario">
+    $:csrf_input()
+    <div class="acciones acciones-columna">
+      <button type="submit" class="boton boton-peligro">Eliminar</button>
+      <a class="boton boton-secundario" href="/ver_cancion/$token">Cancelar</a>
+    </div>
+  </form>
+</section>

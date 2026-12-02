@@ -1,0 +1,28 @@
+$def with (cancion, errores, reseleccionar=False)
+$var titulo: Adjuntar audio
+$var seccion: repertorio
+$var scripts: js/subir_cancion.js
+$ token = cancion['token']
+<section>
+  <h1>Adjuntar audio</h1>
+  <p><strong>$cancion['titulo']</strong> · $cancion['artista']</p>
+  <p class="ayuda">Esta canción es una ficha del repertorio y todavía no tiene audio ni partitura. Sube tu propio archivo MP3 y la convertimos a notas y a partitura.</p>
+
+  <form method="post" action="/adjuntar_audio/$token" enctype="multipart/form-data" class="formulario" id="formulario-subir" novalidate>
+    $:csrf_input()
+
+    <div class="campo">
+      <label for="archivo">Archivo MP3 *</label>
+      <input id="archivo" name="archivo" type="file" class="entrada entrada-archivo" accept=".mp3,audio/mpeg" required data-max-bytes="$MAX_BYTES" aria-describedby="ayuda-archivo$:(' reseleccionar' if reseleccionar else '') err-archivo"$:(' aria-invalid="true"' if errores.get('archivo') else '')>
+      <p class="ayuda" id="ayuda-archivo">Solo archivos .mp3 de hasta $MAX_MB MB</p>
+      $if reseleccionar:
+        <p class="ayuda ayuda-destacada" id="reseleccionar">Vuelve a seleccionar el archivo</p>
+      <p class="error-campo" id="err-archivo" role="alert">$errores.get('archivo', '')</p>
+    </div>
+
+    <div class="acciones acciones-columna">
+      <button type="submit" class="boton boton-bloque" id="boton-subir" data-texto-envio="Subiendo...">Adjuntar y convertir</button>
+      <a class="boton boton-secundario boton-bloque" href="/ver_cancion/$token">Cancelar</a>
+    </div>
+  </form>
+</section>

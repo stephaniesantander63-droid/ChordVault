@@ -1,0 +1,41 @@
+$def with (sesion, datos)
+$var titulo: Detalle de la sesión
+$var seccion: estadisticas
+<section>
+  <h1 class="sesion-titulo">$sesion['nombre_rutina']</h1>
+
+  <dl class="datos-sesion">
+    <div class="dato-sesion">
+      <dt>Fecha</dt>
+      <dd>$datos['fecha']</dd>
+    </div>
+    <div class="dato-sesion">
+      <dt>Hora de inicio</dt>
+      <dd>$datos['inicio']</dd>
+    </div>
+    <div class="dato-sesion">
+      <dt>Hora de fin</dt>
+      <dd>$datos['fin']</dd>
+    </div>
+    <div class="dato-sesion">
+      <dt>Duración</dt>
+      <dd>$datos['duracion']</dd>
+    </div>
+    <div class="dato-sesion">
+      <dt>Meta</dt>
+      <dd class="texto-largo">$datos['meta']</dd>
+    </div>
+    <div class="dato-sesion">
+      <dt>Bloques completados</dt>
+      <dd>$datos['bloques']</dd>
+    </div>
+    <div class="dato-sesion">
+      <dt>Notas</dt>
+      <dd class="texto-largo">$datos['notas']</dd>
+    </div>
+  </dl>
+
+  <p class="acciones">
+    <a class="boton boton-secundario" href="/historial">Volver al historial</a>
+  </p>
+</section>

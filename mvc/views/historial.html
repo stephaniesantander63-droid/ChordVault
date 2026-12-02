@@ -1,0 +1,38 @@
+$def with (tarjetas, pagina, total_paginas, hay_sesiones)
+$var titulo: Historial de práctica
+$var seccion: estadisticas
+<section>
+  <h1>Historial de práctica</h1>
+
+  $if not hay_sesiones:
+    <div class="vacio">
+      <p class="vacio-titulo">Aún no tienes sesiones registradas</p>
+      <a class="boton" href="/rutinas">Ir a mis rutinas</a>
+    </div>
+  $else:
+    <ul class="lista-historial">
+      $for tarjeta in tarjetas:
+        <li>
+          <a class="tarjeta tarjeta-sesion" href="/ver_sesion/$tarjeta['token']">
+            <strong class="sesion-fecha">$tarjeta['fecha_hora']</strong>
+            <span class="sesion-rutina">$tarjeta['nombre']</span>
+            <span class="rutina-datos">
+              <span class="rutina-dato">$tarjeta['duracion']</span>
+              <span class="rutina-dato">$tarjeta['bloques']</span>
+            </span>
+          </a>
+        </li>
+    </ul>
+
+    <nav class="paginacion" aria-label="Páginas del historial">
+      $if pagina > 1:
+        <a class="boton boton-secundario" href="/historial?pagina=$(pagina - 1)" rel="prev">Anterior</a>
+      $else:
+        <button type="button" class="boton boton-secundario" disabled>Anterior</button>
+      <p class="paginacion-texto">Página $pagina de $total_paginas</p>
+      $if pagina < total_paginas:
+        <a class="boton boton-secundario" href="/historial?pagina=$(pagina + 1)" rel="next">Siguiente</a>
+      $else:
+        <button type="button" class="boton boton-secundario" disabled>Siguiente</button>
+    </nav>
+</section>

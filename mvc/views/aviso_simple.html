@@ -1,0 +1,9 @@
+$def with (mensaje)
+$var titulo: Aviso
+<section class="estado-pantalla">
+  <h1>$mensaje</h1>
+  $if contexto().autenticado:
+    <p><a class="boton" href="/index">Ir al inicio</a></p>
+  $else:
+    <p><a class="boton" href="/login">Ir a iniciar sesión</a></p>
+</section>

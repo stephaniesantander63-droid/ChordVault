@@ -1,0 +1,13 @@
+$def with (nombre, etiqueta, opciones, valor='', error='', vacio='Selecciona una opción', requerido=False, atributos='')
+$# Lista desplegable (RNT08). `opciones` es una lista de textos o de pares (valor, texto).
+<div class="campo">
+  <label for="$nombre">$etiqueta</label>
+  <select id="$nombre" name="$nombre" class="entrada"$:(' required' if requerido else '')$:(' aria-invalid="true"' if error else '') aria-describedby="err-$nombre" $:atributos>
+    <option value=""$:(' selected' if not valor else '')>$vacio</option>
+    $for opcion in opciones:
+      $ clave = opcion[0] if isinstance(opcion, (tuple, list)) else opcion
+      $ texto = opcion[1] if isinstance(opcion, (tuple, list)) else opcion
+      <option value="$clave"$:(' selected' if str(clave) == str(valor) else '')>$texto</option>
+  </select>
+  <p class="error-campo" id="err-$nombre" role="alert">$error</p>
+</div>

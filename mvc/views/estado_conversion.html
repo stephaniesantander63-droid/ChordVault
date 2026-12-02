@@ -1,0 +1,46 @@
+$def with (cancion, etapa, porcentaje)
+$var titulo: Convirtiendo tu canción
+$var seccion: repertorio
+$var scripts: js/estado_conversion.js
+$ estado = cancion['estado_conversion']
+$ token = cancion['token']
+$ con_error = estado == 'error'
+$ esta_lista = estado == 'lista'
+$ motivo = cancion.get('mensaje_error') or ''
+<section class="conversion" id="conversion" data-estado="$estado" data-url="/estado_conversion_json/$token">
+  <h1>Convirtiendo tu canción</h1>
+  <p class="conversion-cancion"><strong>$cancion['titulo']</strong> <span class="conversion-artista">$cancion['artista']</span></p>
+
+  <div id="panel-avance"$:(' hidden' if con_error else '')>
+    <progress id="barra-avance" class="barra" max="100" value="$porcentaje" aria-labelledby="etapa-avance">$porcentaje %</progress>
+    <p class="conversion-detalle" role="status">
+      <span id="etapa-avance">$etapa</span>
+      <span id="porcentaje-avance" class="conversion-porcentaje">$porcentaje %</span>
+    </p>
+  </div>
+
+  <p id="aviso-conexion" class="aviso aviso-info" role="status" hidden>Se perdió la conexión. Reintentando...</p>
+
+  <div id="panel-lista" class="conversion-acciones"$:('' if esta_lista else ' hidden')>
+    <a class="boton boton-bloque" id="abrir-partitura" href="/visor/$token">Abrir partitura</a>
+    <a class="boton boton-secundario boton-bloque" href="/repertorio">Ir al repertorio</a>
+  </div>
+
+  <div id="panel-error"$:('' if con_error else ' hidden')>
+    <div class="aviso aviso-error" role="alert">
+      <strong>No se pudo procesar la canción</strong>
+      <span id="motivo-error" class="aviso-detalle">$motivo</span>
+    </div>
+    <div class="conversion-acciones">
+      <a class="boton boton-bloque" href="/subir_cancion">Subir otro archivo</a>
+      <a class="boton boton-secundario boton-bloque" href="/repertorio">Volver al repertorio</a>
+    </div>
+  </div>
+
+  <div id="panel-no-encontrado" hidden>
+    <p class="aviso aviso-error" role="alert">No encontrado</p>
+    <div class="conversion-acciones">
+      <a class="boton boton-secundario boton-bloque" href="/repertorio">Volver al repertorio</a>
+    </div>
+  </div>
+</section>

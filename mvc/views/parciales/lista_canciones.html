@@ -1,0 +1,45 @@
+$def with (canciones, tiene_canciones, texto='')
+$# Lista de canciones del repertorio (RF19). La usan la pantalla completa y las respuestas de búsqueda y filtros.
+$# Cada canción es una fila del registro, con su tono a la izquierda en un recuadro.
+$if not canciones:
+  $if not tiene_canciones:
+    <div class="vacio">
+      <p class="vacio-titulo">Aún no tienes canciones. Sube tu primera canción</p>
+      <a class="boton" href="/subir_cancion">Subir canción</a>
+    </div>
+  $else:
+    <div class="vacio" role="status">
+      <p class="vacio-titulo">Sin resultados</p>
+      $if texto:
+        <p class="vacio-detalle">No encontramos canciones con «${texto}»</p>
+      $else:
+        <p class="vacio-detalle">Prueba con otra búsqueda o con otros filtros</p>
+    </div>
+$else:
+  <ul class="lista-canciones">
+    $for cancion in canciones:
+      $ texto_estado, clase_estado = etiqueta_estado(cancion['estado_conversion'])
+      <li>
+        <a class="tarjeta tarjeta-cancion" href="/ver_cancion/$cancion['token']">
+          $if cancion.get('tono'):
+            <span class="cancion-tono">
+              <span class="solo-lectores">Tono </span>
+              <span class="etiqueta etiqueta-neutra">$cancion['tono']</span>
+              <span class="cancion-tono-grafico" aria-hidden="true">$texto_tono(cancion['tono'])</span>
+            </span>
+          $else:
+            <span class="cancion-tono cancion-sin-tono" aria-hidden="true">$:icono('repertorio')</span>
+          <span class="cancion-texto">
+            <strong class="cancion-titulo">$cancion['titulo']</strong>
+            <span class="cancion-artista">$cancion['artista']</span>
+          </span>
+          <span class="cancion-datos">
+            $if cancion.get('genero'):
+              <span class="etiqueta etiqueta-neutra">$cancion['genero']</span>
+            $if cancion.get('duracion_segundos') is not None:
+              <span class="cancion-duracion">$dur_cancion(cancion['duracion_segundos'])</span>
+            <span class="etiqueta etiqueta-$clase_estado">$texto_estado</span>
+          </span>
+        </a>
+      </li>
+  </ul>

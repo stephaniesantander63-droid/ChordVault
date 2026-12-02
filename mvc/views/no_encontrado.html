@@ -1,0 +1,10 @@
+$def with ()
+$var titulo: No encontrado
+<section class="estado-pantalla">
+  <h1>No encontrado</h1>
+  <p>La página que buscas no existe o ya no está disponible.</p>
+  $if contexto().autenticado:
+    <p><a class="boton" href="/index">Ir al inicio</a></p>
+  $else:
+    <p><a class="boton" href="/login">Ir a iniciar sesión</a></p>
+</section>

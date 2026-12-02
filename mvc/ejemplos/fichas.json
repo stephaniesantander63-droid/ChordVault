@@ -1,0 +1,307 @@
+{
+ "version": 1,
+ "aviso": "Fichas de canciones conocidas: solo título, artista, género y, cuando se pudo confirmar, tono y tempo. No incluyen audio ni partitura (están protegidos por derechos de autor): el usuario puede adjuntar su propio MP3 para generar la partitura.",
+ "fichas": [
+  {
+   "titulo": "Zitti e buoni",
+   "artista": "Måneskin",
+   "genero": "Rock",
+   "tono": "Em",
+   "tempo_bpm": 103
+  },
+  {
+   "titulo": "I Wanna Be Your Slave",
+   "artista": "Måneskin",
+   "genero": "Rock",
+   "tono": "",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Beggin'",
+   "artista": "Måneskin",
+   "genero": "Rock",
+   "tono": "Bm",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Gossip (feat. Tom Morello)",
+   "artista": "Måneskin",
+   "genero": "Rock",
+   "tono": "",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Mammamia",
+   "artista": "Måneskin",
+   "genero": "Rock",
+   "tono": "G#m",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Coraline",
+   "artista": "Måneskin",
+   "genero": "Rock",
+   "tono": "",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Vent'anni",
+   "artista": "Måneskin",
+   "genero": "Rock",
+   "tono": "",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Honey (Are U Coming?)",
+   "artista": "Måneskin",
+   "genero": "Rock",
+   "tono": "Gm",
+   "tempo_bpm": 140
+  },
+  {
+   "titulo": "The Loneliest",
+   "artista": "Måneskin",
+   "genero": "Rock",
+   "tono": "D",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Supermodel",
+   "artista": "Måneskin",
+   "genero": "Rock",
+   "tono": "",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Torna a casa",
+   "artista": "Måneskin",
+   "genero": "Rock",
+   "tono": "",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Baby Said",
+   "artista": "Måneskin",
+   "genero": "Rock",
+   "tono": "",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Bohemian Rhapsody",
+   "artista": "Queen",
+   "genero": "Rock",
+   "tono": "A#",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Stairway to Heaven",
+   "artista": "Led Zeppelin",
+   "genero": "Rock",
+   "tono": "Am",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Smoke on the Water",
+   "artista": "Deep Purple",
+   "genero": "Rock",
+   "tono": "Gm",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Smells Like Teen Spirit",
+   "artista": "Nirvana",
+   "genero": "Rock",
+   "tono": "Fm",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Seven Nation Army",
+   "artista": "The White Stripes",
+   "genero": "Rock",
+   "tono": "Em",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Highway to Hell",
+   "artista": "AC/DC",
+   "genero": "Rock",
+   "tono": "A",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Hotel California",
+   "artista": "Eagles",
+   "genero": "Rock",
+   "tono": "Bm",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Sweet Child O' Mine",
+   "artista": "Guns N' Roses",
+   "genero": "Rock",
+   "tono": "",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Livin' on a Prayer",
+   "artista": "Bon Jovi",
+   "genero": "Rock",
+   "tono": "Em",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Californication",
+   "artista": "Red Hot Chili Peppers",
+   "genero": "Rock",
+   "tono": "Am",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Wonderwall",
+   "artista": "Oasis",
+   "genero": "Rock",
+   "tono": "F#m",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Don't Look Back in Anger",
+   "artista": "Oasis",
+   "genero": "Rock",
+   "tono": "C",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Basket Case",
+   "artista": "Green Day",
+   "genero": "Rock",
+   "tono": "",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Zombie",
+   "artista": "The Cranberries",
+   "genero": "Rock",
+   "tono": "Em",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "De música ligera",
+   "artista": "Soda Stereo",
+   "genero": "Rock",
+   "tono": "",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Rayando el sol",
+   "artista": "Maná",
+   "genero": "Rock",
+   "tono": "",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "La célula que explota",
+   "artista": "Caifanes",
+   "genero": "Rock",
+   "tono": "",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Shape of You",
+   "artista": "Ed Sheeran",
+   "genero": "Pop",
+   "tono": "C#m",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Rolling in the Deep",
+   "artista": "Adele",
+   "genero": "Pop",
+   "tono": "Cm",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Billie Jean",
+   "artista": "Michael Jackson",
+   "genero": "Pop",
+   "tono": "F#m",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Let It Be",
+   "artista": "The Beatles",
+   "genero": "Pop",
+   "tono": "C",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Yellow",
+   "artista": "Coldplay",
+   "genero": "Pop",
+   "tono": "B",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Despacito",
+   "artista": "Luis Fonsi",
+   "genero": "Reguetón",
+   "tono": "Bm",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Gasolina",
+   "artista": "Daddy Yankee",
+   "genero": "Reguetón",
+   "tono": "",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Imagine",
+   "artista": "John Lennon",
+   "genero": "Balada",
+   "tono": "C",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Hallelujah",
+   "artista": "Leonard Cohen",
+   "genero": "Balada",
+   "tono": "C",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "The Thrill Is Gone",
+   "artista": "B.B. King",
+   "genero": "Blues",
+   "tono": "Bm",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "So What",
+   "artista": "Miles Davis",
+   "genero": "Jazz",
+   "tono": "Dm",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Fly Me to the Moon",
+   "artista": "Frank Sinatra",
+   "genero": "Jazz",
+   "tono": "",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "Three Little Birds",
+   "artista": "Bob Marley & The Wailers",
+   "genero": "Otro",
+   "tono": "A",
+   "tempo_bpm": null
+  },
+  {
+   "titulo": "La Bamba",
+   "artista": "Ritchie Valens",
+   "genero": "Folclor",
+   "tono": "",
+   "tempo_bpm": null
+  }
+ ]
+}

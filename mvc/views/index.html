@@ -1,0 +1,84 @@
+$def with (nombre, tonalidades, total)
+$var titulo: Inicio
+$var seccion: inicio
+$# Inicio: el saludo, la acción principal, una tabla con las tonalidades del repertorio (cada una enlaza al repertorio ya
+$# filtrado) y el acceso a las cuatro secciones. Las canciones sin tono cuentan en el total pero no tienen fila propia.
+$ con_tono = sum([fila['cantidad'] for fila in tonalidades])
+$ sin_tono = total - con_tono
+<section class="inicio">
+  <header class="inicio-saludo">
+    <h1>Hola, $nombre</h1>
+    <p class="inicio-lema">$('Consulta cómo se reparte tu repertorio por tonalidad y entra a cada sección.' if total else 'Todavía no tienes canciones. Sube la primera para armar tu repertorio y ver aquí en qué tonalidades está.')</p>
+  </header>
+
+  <p class="acciones">
+    <a class="boton boton-grande" href="/subir_cancion">$:icono('subir') Subir una canción</a>
+  </p>
+
+  $if total:
+    <section aria-labelledby="titulo-tonalidades">
+      <h2 id="titulo-tonalidades">Repertorio por tonalidad</h2>
+      <div class="tabla-contenedor">
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th scope="col">Tonalidad</th>
+              <th scope="col" class="num">Canciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            $for fila in tonalidades:
+              <tr>
+                <th scope="row"><a href="$fila['ruta']">$fila['nombre']</a></th>
+                <td class="num">$fila['cantidad']</td>
+              </tr>
+            $if sin_tono > 0:
+              <tr>
+                <th scope="row">Sin tonalidad</th>
+                <td class="num">$sin_tono</td>
+              </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">Total</th>
+              <td class="num">$total</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+  <section aria-labelledby="titulo-secciones">
+    <h2 id="titulo-secciones">Secciones</h2>
+    <ul class="lista-enlaces">
+      <li>
+        <a class="enlace-fila" href="/repertorio">
+          <span class="enlace-titulo">Repertorio</span>
+          <span class="enlace-texto">Canciones y partituras</span>
+          $:icono('derecha')
+        </a>
+      </li>
+      <li>
+        <a class="enlace-fila" href="/rutinas">
+          <span class="enlace-titulo">Práctica</span>
+          <span class="enlace-texto">Rutinas y sesiones de estudio</span>
+          $:icono('derecha')
+        </a>
+      </li>
+      <li>
+        <a class="enlace-fila" href="/estadisticas">
+          <span class="enlace-titulo">Estadísticas</span>
+          <span class="enlace-texto">Tiempo dedicado a la práctica</span>
+          $:icono('derecha')
+        </a>
+      </li>
+      <li>
+        <a class="enlace-fila" href="/mi_cuenta">
+          <span class="enlace-titulo">Mi cuenta</span>
+          <span class="enlace-texto">Datos personales y contraseña</span>
+          $:icono('derecha')
+        </a>
+      </li>
+    </ul>
+  </section>
+</section>

@@ -1,0 +1,22 @@
+$def with (cancion, valores, errores)
+$var titulo: Editar canción
+$var seccion: repertorio
+$ token = cancion['token']
+<section>
+  <h1>Editar canción</h1>
+
+  <form method="post" action="/editar_cancion/$token" class="formulario" data-validar novalidate>
+    $:csrf_input()
+    $:parcial.campo('titulo', 'Título *', 'text', valores.get('titulo', ''), errores.get('titulo', ''), True, 'maxlength="100" autocomplete="off" data-regla="texto:1-100" data-msg="El título es obligatorio"')
+    $:parcial.campo('artista', 'Artista *', 'text', valores.get('artista', ''), errores.get('artista', ''), True, 'maxlength="100" autocomplete="off" data-regla="texto:1-100" data-msg="El artista es obligatorio"')
+    $:parcial.selector('genero', 'Género (opcional)', GENEROS, valores.get('genero', ''), errores.get('genero', ''), 'Selecciona un género')
+    $:parcial.selector('tono', 'Tono (opcional)', TONOS, valores.get('tono', ''), errores.get('tono', ''), 'Selecciona un tono')
+
+    <p class="aviso aviso-info">Para cambiar el audio, sube la canción de nuevo</p>
+
+    <div class="acciones acciones-columna">
+      <button type="submit" class="boton">Guardar cambios</button>
+      <a class="boton boton-secundario" href="/ver_cancion/$token">Cancelar</a>
+    </div>
+  </form>
+</section>

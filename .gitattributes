@@ -1,0 +1,10 @@
+# Git decide los saltos de línea de los archivos de texto (evita avisos "LF will be replaced by CRLF" en Windows)
+* text=auto
+
+# Archivos binarios: no se tocan
+*.png binary
+*.mp3 binary
+*.mid binary
+
+# Librerías de terceros incluidas tal cual: no cuentan como código del proyecto
+static/js/vendor/* linguist-vendored

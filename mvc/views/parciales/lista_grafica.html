@@ -1,0 +1,6 @@
+$def with (grafica)
+$# Los 7 valores de la gráfica en texto (RF59, alt. 2): lo que se ve cuando Chart.js no puede dibujarla.
+<ul class="lista-grafica">
+  $for texto in grafica.lista_de_textos():
+    <li>$texto</li>
+</ul>

@@ -1,0 +1,40 @@
+$def with (por_dia, hay_rutinas, hoy)
+$var titulo: Mi semana
+$var seccion: practica
+<section>
+  <h1>Mi semana</h1>
+
+  $if not hay_rutinas:
+    <div class="vacio">
+      <p class="vacio-titulo">Aún no asignas rutinas a tu semana</p>
+      <a class="boton" href="/rutinas">Ir a mis rutinas</a>
+    </div>
+
+  <ul class="semana">
+    $for numero, nombre in DIAS.items():
+      $ es_hoy = (numero == hoy)
+      <li class="dia-semana$:(' dia-hoy' if es_hoy else '')"$:(' aria-current="date"' if es_hoy else '')>
+        <h2 class="dia-titulo">
+          <span>$nombre</span>
+          $if es_hoy:
+            <span class="etiqueta etiqueta-hoy">Hoy</span>
+        </h2>
+        $if por_dia[numero]:
+          <ul class="dia-rutinas">
+            $for rutina in por_dia[numero]:
+              <li>
+                <a class="dia-rutina" href="/ver_rutina/$rutina['token']">
+                  <strong class="dia-rutina-nombre">$rutina['nombre']</strong>
+                  <span class="dia-rutina-duracion">$rutina['texto_duracion']</span>
+                </a>
+              </li>
+          </ul>
+        $else:
+          <p class="dia-vacio">Sin rutina</p>
+      </li>
+  </ul>
+
+  <p class="acciones">
+    <a class="boton boton-secundario" href="/rutinas">Volver a mis rutinas</a>
+  </p>
+</section>

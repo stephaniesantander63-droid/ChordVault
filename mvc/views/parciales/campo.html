@@ -1,0 +1,21 @@
+$def with (nombre, etiqueta, tipo='text', valor='', error='', requerido=True, atributos='', ayuda='')
+$# Campo de formulario (RNT08): etiqueta asociada, mensaje bajo el campo y aria-invalid.
+$# La etiqueta ya incluye el «*» o el «(opcional)». Las contraseñas nunca se vuelven a llenar.
+$# Las contraseñas llevan un botón con un ojo para verlas un momento (script.js; sin JavaScript queda oculto).
+$ llenar = '' if tipo == 'password' else valor
+$ es_clave = tipo == 'password'
+<div class="campo">
+  <label for="$nombre">$etiqueta</label>
+  $if es_clave:
+    <div class="campo-clave">
+  <input id="$nombre" name="$nombre" type="$tipo" value="$llenar" class="entrada"$:(' data-clave autocapitalize="none" autocorrect="off" spellcheck="false"' if es_clave else '')$:(' required' if requerido else '')$:(' aria-invalid="true"' if error else '') aria-describedby="err-$nombre$:(' ayuda-' + nombre if ayuda else '')" $:atributos>
+  $if es_clave:
+    <button type="button" class="ver-clave" data-ver-clave="$nombre" aria-controls="$nombre" aria-pressed="false" aria-label="Mostrar contraseña" hidden>
+      $:icono('ojo', 'icono ver-clave-ojo')
+      $:icono('ojo_tachado', 'icono ver-clave-tachado')
+    </button>
+    </div>
+  $if ayuda:
+    <p class="ayuda" id="ayuda-$nombre">$ayuda</p>
+  <p class="error-campo" id="err-$nombre" role="alert">$error</p>
+</div>

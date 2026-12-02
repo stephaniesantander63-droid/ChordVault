@@ -1,0 +1,6 @@
+# Para correr las pruebas automáticas:   pip install -r requirements-dev.txt
+-r requirements.txt
+
+pytest==9.2.0
+lameenc==1.9.0      # genera MP3 de prueba (las pruebas de conversión de audio)
+pglast==8.9         # comprueba que sql/chordvault.sql es PostgreSQL válido (si falta, esa prueba se omite)

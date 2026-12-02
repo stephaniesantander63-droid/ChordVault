@@ -1,0 +1,23 @@
+# --- Secretos y configuración local (NUNCA se suben) ---
+.env
+.secret_key
+
+# --- Python ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# --- Se crean solos al correr la app ---
+logs/
+*.log
+almacen/
+
+# --- Varios ---
+*.zip
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.swp

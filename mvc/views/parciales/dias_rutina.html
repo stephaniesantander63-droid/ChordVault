@@ -1,0 +1,12 @@
+$def with (dias)
+$# Etiquetas de los días asignados a una rutina (RF48 y RF49), cada una con su botón «Quitar».
+$if not dias:
+  <p class="dias-vacio" id="dias-vacio">Esta rutina aún no está asignada a ningún día</p>
+$else:
+  <ul class="lista-dias">
+    $for dia in dias:
+      <li class="etiqueta-dia" data-token="$dia['token']" data-dia="$dia['nombre']">
+        <span class="dia-nombre">$dia['nombre']</span>
+        <button type="button" class="boton boton-secundario boton-chico" data-quitar-dia aria-label="Quitar el día ${dia['nombre']}">Quitar</button>
+      </li>
+  </ul>

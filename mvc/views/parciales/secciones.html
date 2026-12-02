@@ -1,0 +1,19 @@
+$def with (secciones)
+$# Lista del panel «Secciones» (RF37). Se usa al abrir el visor y cada vez que el JavaScript actualiza el panel.
+$# Cada fila lleva su token firmado y sus datos en atributos data-*: el botón «Eliminar» (RF38) los usa.
+$if not secciones:
+  <p class="secciones-vacio" id="secciones-vacio">Aún no hay secciones. Agrega la primera</p>
+$else:
+  <ul class="lista-secciones">
+    $for seccion in secciones:
+      <li class="fila-seccion" data-token="$seccion['token']" data-etiqueta="$seccion['etiqueta']" data-inicio="$seccion['compas_inicio']" data-fin="$seccion['compas_fin']">
+        <div class="fila-seccion-texto">
+          <strong class="seccion-tipo">$seccion['etiqueta']</strong>
+          <span class="seccion-rango">Compases $seccion['compas_inicio'] a $seccion['compas_fin']</span>
+        </div>
+        <button type="button" class="boton boton-peligro-borde boton-chico" data-borrar-seccion aria-label="Eliminar la sección ${seccion['etiqueta']}, compases ${seccion['compas_inicio']} a ${seccion['compas_fin']}">
+          $:icono('borrar')
+          <span>Eliminar</span>
+        </button>
+      </li>
+  </ul>

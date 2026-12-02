@@ -1,0 +1,67 @@
+$def with (sesion, bloques, completados, contador, segundos, inicio_ms, ahora_ms)
+$var titulo: Sesión de práctica
+$var seccion: practica
+$var scripts: js/sesion.js
+$ token = sesion['token']
+$ meta = sesion.get('meta') or ''
+$ notas = sesion.get('notas_personales') or ''
+<section class="sesion" id="sesion-app" data-inicio="$inicio_ms" data-ahora="$ahora_ms" data-url-completar="/completar_bloque/$token" data-url-nota="/guardar_nota/$token" data-url-finalizar="/finalizar_sesion/$token">
+  <div id="sesion-activa">
+    <h1 class="sesion-titulo">$sesion['nombre_rutina']</h1>
+    <p class="sesion-meta" id="sesion-meta">$('Meta: ' + meta if meta else 'Sin meta')</p>
+
+    <noscript><p class="aviso aviso-error" role="alert">La sesión necesita JavaScript para llevar el cronómetro y guardar tu avance</p></noscript>
+
+    <div class="cronometro" role="timer" aria-label="Tiempo de práctica">
+      <span class="cronometro-valor" id="cronometro">$cronometro(segundos)</span>
+    </div>
+
+    <div id="avisos-sesion" aria-live="polite"></div>
+
+    <section class="tarjeta panel" aria-labelledby="titulo-bloques-sesion">
+      <div class="panel-cabecera">
+        <h2 id="titulo-bloques-sesion">Bloques de estudio</h2>
+        <p class="progreso-bloques" id="contador-bloques" role="status">$contador</p>
+      </div>
+      $if not bloques:
+        <p class="bloques-vacio">Esta rutina ya no tiene bloques. Puedes finalizar la sesión para guardar tu tiempo</p>
+      $else:
+        <ul class="lista-bloques-sesion" id="lista-bloques-sesion">
+          $for bloque in bloques:
+            $ hecho = bloque['completado'] == 1
+            <li class="casilla bloque-sesion$:(' bloque-hecho' if hecho else '')">
+              <input type="checkbox" id="bloque-$bloque['id_bloque']" data-token="$bloque['token']"$:(' checked' if hecho else '')>
+              <label for="bloque-$bloque['id_bloque']">
+                <span class="bloque-sesion-texto">$bloque['nombre'] <span class="bloque-sesion-duracion">· $bloque['duracion_minutos'] min</span></span>
+                <span class="bloque-marca" aria-hidden="true"$:('' if hecho else ' hidden')>✓</span>
+              </label>
+            </li>
+        </ul>
+    </section>
+
+    <section class="tarjeta panel" aria-labelledby="titulo-notas">
+      <h2 id="titulo-notas">Notas</h2>
+      <div id="avisos-nota" aria-live="polite"></div>
+      <div class="campo">
+        <label for="notas">Notas de la sesión (opcional)</label>
+        <textarea id="notas" name="nota" class="entrada" rows="5" aria-describedby="contador-notas err-notas">$notas</textarea>
+        <p class="contador-notas" id="contador-notas">$len(notas)/1000</p>
+        <p class="error-campo" id="err-notas" role="alert"></p>
+      </div>
+      <button type="button" class="boton boton-secundario" id="btn-guardar-nota">Guardar nota</button>
+    </section>
+
+    <button type="button" class="boton boton-grande boton-bloque boton-finalizar" id="btn-finalizar">Finalizar sesión</button>
+
+    <dialog class="dialogo" id="dialogo-finalizar" aria-labelledby="dialogo-titulo" aria-describedby="dialogo-texto">
+      <h2 id="dialogo-titulo">Finalizar sesión</h2>
+      <p id="dialogo-texto"></p>
+      <div class="acciones acciones-columna">
+        <button type="button" class="boton" id="dialogo-confirmar">Finalizar</button>
+        <button type="button" class="boton boton-secundario" id="dialogo-cancelar">Seguir practicando</button>
+      </div>
+    </dialog>
+  </div>
+
+  <div id="sesion-resumen" tabindex="-1" hidden></div>
+</section>

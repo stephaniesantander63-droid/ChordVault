@@ -1,0 +1,37 @@
+$def with (rutinas, en_curso)
+$var titulo: Mis rutinas
+$var seccion: practica
+<section>
+  <h1>Mis rutinas</h1>
+
+  $if en_curso:
+    <div class="aviso aviso-info aviso-sesion" role="status">
+      <span>Tienes una sesión en curso: $en_curso['nombre_rutina']</span>
+      <a class="boton boton-chico" href="/sesion/$en_curso['token']">Continuar</a>
+    </div>
+
+  <div class="acciones">
+    <a class="boton" href="/crear_rutina">$:icono('mas') Nueva rutina</a>
+    <a class="boton boton-secundario" href="/planificador">Planificador semanal</a>
+  </div>
+
+  $if not rutinas:
+    <div class="vacio">
+      <p class="vacio-titulo">Aún no tienes rutinas. Crea la primera</p>
+      <a class="boton" href="/crear_rutina">Nueva rutina</a>
+    </div>
+  $else:
+    <ul class="lista-rutinas">
+      $for rutina in rutinas:
+        <li>
+          <a class="tarjeta tarjeta-rutina" href="/ver_rutina/$rutina['token']">
+            <strong class="rutina-nombre">$rutina['nombre']</strong>
+            <span class="rutina-datos">
+              <span class="rutina-dato">$rutina['texto_bloques']</span>
+              <span class="rutina-dato">$rutina['texto_duracion']</span>
+              <span class="rutina-dato">$rutina['texto_dias']</span>
+            </span>
+          </a>
+        </li>
+    </ul>
+</section>

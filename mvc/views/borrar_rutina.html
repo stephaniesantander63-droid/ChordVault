@@ -1,0 +1,19 @@
+$def with (rutina)
+$var titulo: Eliminar rutina
+$var seccion: practica
+$ token = rutina['token']
+<section>
+  <h1>Eliminar rutina</h1>
+
+  <p class="conversion-cancion"><strong>$rutina['nombre']</strong></p>
+
+  <p class="aviso aviso-error" role="alert">Se eliminarán la rutina, sus bloques y sus días asignados. Tu historial de práctica se conserva. Esta acción no se puede deshacer</p>
+
+  <form method="post" action="/borrar_rutina/$token" class="formulario">
+    $:csrf_input()
+    <div class="acciones acciones-columna">
+      <button type="submit" class="boton boton-peligro">Eliminar</button>
+      <a class="boton boton-secundario" href="/ver_rutina/$token">Cancelar</a>
+    </div>
+  </form>
+</section>

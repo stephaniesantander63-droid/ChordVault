@@ -1,0 +1,95 @@
+{
+ "version": 1,
+ "piezas": [
+  {
+   "id": "himno-alegria",
+   "titulo": "Himno a la Alegría",
+   "artista": "Ludwig van Beethoven",
+   "genero": "Clásica",
+   "tono": "D",
+   "tempo_bpm": 108,
+   "duracion_segundos": 37,
+   "compases": 16
+  },
+  {
+   "id": "estrellita",
+   "titulo": "Brilla, brilla, estrellita",
+   "artista": "Tradicional",
+   "genero": "Folclor",
+   "tono": "C",
+   "tempo_bpm": 100,
+   "duracion_segundos": 30,
+   "compases": 12
+  },
+  {
+   "id": "fray-santiago",
+   "titulo": "Fray Santiago",
+   "artista": "Tradicional",
+   "genero": "Folclor",
+   "tono": "C",
+   "tempo_bpm": 112,
+   "duracion_segundos": 35,
+   "compases": 16
+  },
+  {
+   "id": "canon-en-re",
+   "titulo": "Canon en Re (arpegios)",
+   "artista": "Johann Pachelbel",
+   "genero": "Clásica",
+   "tono": "D",
+   "tempo_bpm": 84,
+   "duracion_segundos": 47,
+   "compases": 16
+  },
+  {
+   "id": "riff-rock-em",
+   "titulo": "Riff de rock en Mi menor",
+   "artista": "ChordVault (original)",
+   "genero": "Rock",
+   "tono": "Em",
+   "tempo_bpm": 120,
+   "duracion_segundos": 33,
+   "compases": 16
+  },
+  {
+   "id": "balada-domingo",
+   "titulo": "Balada del domingo",
+   "artista": "ChordVault (original)",
+   "genero": "Balada",
+   "tono": "C",
+   "tempo_bpm": 72,
+   "duracion_segundos": 54,
+   "compases": 16
+  },
+  {
+   "id": "blues-en-la",
+   "titulo": "Blues en La (línea de bajo)",
+   "artista": "ChordVault (original)",
+   "genero": "Blues",
+   "tono": "A",
+   "tempo_bpm": 96,
+   "duracion_segundos": 34,
+   "compases": 13
+  },
+  {
+   "id": "jazz-en-fa",
+   "titulo": "Pequeño jazz en Fa",
+   "artista": "ChordVault (original)",
+   "genero": "Jazz",
+   "tono": "F",
+   "tempo_bpm": 104,
+   "duracion_segundos": 38,
+   "compases": 16
+  },
+  {
+   "id": "pop-en-sol",
+   "titulo": "Estribillo pop en Sol",
+   "artista": "ChordVault (original)",
+   "genero": "Pop",
+   "tono": "G",
+   "tempo_bpm": 112,
+   "duracion_segundos": 35,
+   "compases": 16
+  }
+ ]
+}

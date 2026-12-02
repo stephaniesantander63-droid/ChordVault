@@ -1,0 +1,12 @@
+$def with (accion, valores, errores, texto_guardar, url_cancelar)
+$# Formulario de una rutina (RF41 al crearla y RF44 al editarla): mismos campos, mismas validaciones.
+<form method="post" action="$accion" class="formulario" data-validar novalidate>
+  $:csrf_input()
+  $:parcial.campo('nombre', 'Nombre de la rutina *', 'text', valores.get('nombre', ''), errores.get('nombre', ''), True, 'maxlength="60" autocomplete="off" data-regla="texto:1-60" data-msg="El nombre de la rutina es obligatorio"')
+  $:parcial.area('descripcion', 'Descripción (opcional)', valores.get('descripcion', ''), errores.get('descripcion', ''), False, 'rows="3" maxlength="200" data-regla="texto:0-200" data-msg="La descripción no puede tener más de 200 caracteres"')
+
+  <div class="acciones acciones-columna">
+    <button type="submit" class="boton">$texto_guardar</button>
+    <a class="boton boton-secundario" href="$url_cancelar">Cancelar</a>
+  </div>
+</form>

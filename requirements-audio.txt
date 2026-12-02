@@ -1,0 +1,11 @@
+# OPCIONAL. Transcripción de audio más precisa:   pip install -r requirements-audio.txt
+#
+# ChordVault funciona SIN estos paquetes: usa su transcriptor ligero (numpy + soundfile + mido),
+# que no necesita TensorFlow. Instálalos solo si quieres Basic Pitch (RTT05) y la lectura de MP3
+# con librosa. Si pip no encuentra una versión compatible con tu Python, puedes ignorar este archivo.
+#
+# Con Basic Pitch instalado, TRANSCRIPTOR=auto (en .env) lo usa solo; TRANSCRIPTOR=ligero lo desactiva.
+-r requirements.txt
+
+librosa
+basic-pitch

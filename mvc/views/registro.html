@@ -1,0 +1,31 @@
+$def with (valores, errores)
+$var titulo: Crear cuenta
+<section class="auth">
+  <div class="auth-intro">
+    $:logo('logo auth-logo')
+    <h1>Crear cuenta</h1>
+    <p class="auth-lema">Convierte tus canciones en partituras y organiza tu práctica.</p>
+  </div>
+
+  <form method="post" action="/registro" class="formulario" data-validar novalidate>
+    $:csrf_input()
+
+    $:parcial.campo('nombre', 'Nombre *', 'text', valores.get('nombre', ''), errores.get('nombre', ''), True, 'minlength="2" maxlength="60" autocomplete="name" data-regla="texto:2-60" data-msg="El nombre debe tener entre 2 y 60 caracteres"')
+    $:parcial.campo('correo', 'Correo electrónico *', 'email', valores.get('correo', ''), errores.get('correo', ''), True, 'maxlength="254" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" data-regla="correo" data-msg="Escribe un correo válido, por ejemplo nombre@correo.com"')
+    $:parcial.selector('instrumento', 'Instrumento principal (opcional)', INSTRUMENTOS, valores.get('instrumento', ''), errores.get('instrumento', ''), 'Selecciona un instrumento')
+    $:parcial.campo('password', 'Contraseña *', 'password', '', errores.get('password', ''), True, 'minlength="8" maxlength="64" autocomplete="new-password" data-regla="password" data-msg="La contraseña debe tener de 8 a 64 caracteres, con al menos una letra y un número"', 'De 8 a 64 caracteres, con al menos una letra y un número.')
+    $:parcial.campo('confirmar', 'Confirmar contraseña *', 'password', '', errores.get('confirmar', ''), True, 'maxlength="64" autocomplete="new-password" data-regla="igual:#password" data-msg="Las contraseñas no coinciden"')
+
+    <div class="campo campo-casilla">
+      <div class="casilla">
+        <input id="aviso" name="aviso" type="checkbox" value="1" required$:(' checked' if valores.get('aviso') else '')$:(' aria-invalid="true"' if errores.get('aviso') else '') aria-describedby="err-aviso" data-regla="marcada" data-msg="Debes aceptar el Aviso de Privacidad para crear tu cuenta">
+        <label for="aviso">He leído y acepto el <a href="/aviso_privacidad" target="_blank" rel="noopener">Aviso de Privacidad</a> *</label>
+      </div>
+      <p class="error-campo" id="err-aviso" role="alert">$errores.get('aviso', '')</p>
+    </div>
+
+    <button type="submit" class="boton boton-bloque">Crear cuenta</button>
+  </form>
+
+  <p class="auth-pie"><a href="/login">¿Ya tienes cuenta? Inicia sesión</a></p>
+</section>

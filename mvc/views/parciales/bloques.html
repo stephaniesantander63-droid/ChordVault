@@ -1,0 +1,19 @@
+$def with (bloques)
+$# Lista numerada de bloques de una rutina (RF43). Se usa al abrir la rutina y cada vez que rutina.js la actualiza (RF46 y RF47).
+$# Cada fila lleva su token firmado y sus datos en atributos data-*: el botón «Eliminar» (RF47) y el cálculo de la duración los usan.
+$if not bloques:
+  <p class="bloques-vacio" id="bloques-vacio">Esta rutina aún no tiene bloques. Agrega el primero</p>
+$else:
+  <ol class="lista-bloques">
+    $for bloque in bloques:
+      <li class="fila-bloque" data-token="$bloque['token']" data-nombre="$bloque['nombre']" data-minutos="$bloque['duracion_minutos']">
+        <div class="fila-bloque-texto">
+          <strong class="bloque-nombre">$bloque['nombre']</strong>
+          <span class="bloque-duracion">$bloque['duracion_minutos'] min</span>
+        </div>
+        <button type="button" class="boton boton-peligro-borde boton-chico" data-borrar-bloque aria-label="Eliminar el bloque ${bloque['nombre']}, ${bloque['duracion_minutos']} min">
+          $:icono('borrar')
+          <span>Eliminar</span>
+        </button>
+      </li>
+  </ol>

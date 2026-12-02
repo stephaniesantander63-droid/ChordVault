@@ -1,0 +1,21 @@
+$def with (correo, errores, error_general)
+$var titulo: Iniciar sesión
+<section class="auth">
+  <div class="auth-intro">
+    $:logo('logo auth-logo')
+    <h1>Iniciar sesión</h1>
+    <p class="auth-lema">Tus canciones, tus partituras y tu práctica en un solo lugar.</p>
+  </div>
+
+  $if error_general:
+    <p class="aviso aviso-error" role="alert">$error_general</p>
+
+  <form method="post" action="/login" class="formulario" data-validar novalidate>
+    $:csrf_input()
+    $:parcial.campo('correo', 'Correo electrónico *', 'email', correo, errores.get('correo', ''), True, 'maxlength="254" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" data-msg="Escribe tu correo"')
+    $:parcial.campo('password', 'Contraseña *', 'password', '', errores.get('password', ''), True, 'maxlength="64" autocomplete="current-password" data-msg="Escribe tu contraseña"')
+    <button type="submit" class="boton boton-bloque">Iniciar sesión</button>
+  </form>
+
+  <p class="auth-pie"><a href="/registro">¿No tienes cuenta? Crea una</a></p>
+</section>

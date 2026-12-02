@@ -1,0 +1,11 @@
+$def with (duracion, completados, totales)
+$# Resumen de una sesión ya guardada (RF55): lo muestra sesion.js al finalizar y /sesion/<id> si ya estaba finalizada.
+<div class="resumen-sesion" role="status">
+  <h2 class="resumen-titulo" id="resumen-titulo">Sesión guardada</h2>
+  <p class="resumen-dato">Duración: $duracion</p>
+  <p class="resumen-dato">Bloques completados: $completados de $totales</p>
+  <div class="acciones acciones-columna">
+    <a class="boton" href="/historial">Ver historial</a>
+    <a class="boton boton-secundario" href="/rutinas">Volver a mis rutinas</a>
+  </div>
+</div>

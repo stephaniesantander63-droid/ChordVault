@@ -1,0 +1,86 @@
+$def with (rutina, bloques, dias, minutos, meta)
+$var titulo: Detalle de la rutina
+$var seccion: practica
+$var scripts: js/rutina.js
+$ token = rutina['token']
+$ hay_bloques = len(bloques) > 0
+<section class="rutina" id="rutina-app" data-url-agregar-bloque="/agregar_bloque/$token" data-url-asignar-dia="/asignar_dia/$token" data-url-meta="/guardar_meta/$token" data-max-bloques="$MAX_BLOQUES">
+  <h1>$rutina['nombre']</h1>
+  <p class="rutina-descripcion">$(rutina.get('descripcion') or 'Sin descripción')</p>
+  <p class="rutina-total"><span class="rutina-total-etiqueta">Duración total</span> <strong id="duracion-total">$minutos_texto(minutos)</strong></p>
+
+  <section class="tarjeta panel" aria-labelledby="titulo-bloques">
+    <div class="panel-cabecera">
+      <h2 id="titulo-bloques">Bloques de estudio</h2>
+      <button type="button" class="boton boton-chico" id="btn-agregar-bloque" aria-expanded="false" aria-controls="form-bloque">
+        $:icono('mas')
+        <span>Agregar bloque</span>
+      </button>
+    </div>
+
+    <div id="avisos-bloques" aria-live="polite"></div>
+
+    <form id="form-bloque" class="formulario form-panel" method="post" action="/agregar_bloque/$token" novalidate hidden>
+      $:csrf_input()
+      $:parcial.campo('nombre', 'Nombre del bloque *', 'text', '', '', True, 'maxlength="60" autocomplete="off"', 'Ejemplo: Escalas pentatónicas')
+      $:parcial.campo('duracion', 'Duración (minutos) *', 'text', '', '', True, 'inputmode="numeric" pattern="[0-9]*" autocomplete="off"')
+      <div class="acciones acciones-columna">
+        <button type="submit" class="boton">Agregar bloque</button>
+        <button type="button" class="boton boton-secundario" id="btn-cancelar-bloque">Cancelar</button>
+      </div>
+    </form>
+
+    <div id="lista-bloques">
+      $:parcial.bloques(bloques)
+    </div>
+  </section>
+
+  <section class="tarjeta panel" aria-labelledby="titulo-dias">
+    <h2 id="titulo-dias">Días de práctica</h2>
+
+    <div id="avisos-dias" aria-live="polite"></div>
+
+    <div id="lista-dias-rutina">
+      $:parcial.dias_rutina(dias)
+    </div>
+
+    <form id="form-dia" class="formulario form-panel" method="post" action="/asignar_dia/$token" novalidate>
+      $:csrf_input()
+      $:parcial.selector('dia_semana', 'Día de la semana *', DIAS.items(), '', '', 'Selecciona un día', True)
+      <button type="submit" class="boton boton-secundario">Asignar</button>
+    </form>
+  </section>
+
+  <section class="tarjeta panel" aria-labelledby="titulo-sesion">
+    <h2 id="titulo-sesion">Sesión de práctica</h2>
+
+    <div id="avisos-sesion" aria-live="polite"></div>
+
+    <form id="form-meta" class="formulario form-panel" method="post" action="/guardar_meta/$token" novalidate>
+      $:csrf_input()
+      $:parcial.campo('meta', 'Meta de la sesión (opcional)', 'text', meta, '', False, 'maxlength="150" autocomplete="off"', 'Ejemplo: tocar el solo a 80 BPM sin errores')
+      <button type="submit" class="boton boton-secundario">Guardar meta</button>
+    </form>
+
+    <form method="post" action="/iniciar_sesion_practica/$token" class="formulario form-iniciar">
+      $:csrf_input()
+      <button type="submit" class="boton boton-grande boton-bloque" id="btn-iniciar" data-texto-activo="Iniciar sesión de práctica" data-texto-inactivo="Agrega al menos un bloque para iniciar"$:('' if hay_bloques else ' disabled aria-disabled="true"')>$('Iniciar sesión de práctica' if hay_bloques else 'Agrega al menos un bloque para iniciar')</button>
+    </form>
+  </section>
+
+  <div class="acciones acciones-columna">
+    <a class="boton boton-secundario" href="/editar_rutina/$token">$:icono('editar') Editar rutina</a>
+    <a class="boton boton-peligro-borde" href="/borrar_rutina/$token">$:icono('borrar') Eliminar rutina</a>
+    <a class="boton boton-secundario" href="/rutinas">Volver a mis rutinas</a>
+  </div>
+
+  $# RNT10: confirmación antes de eliminar un bloque (RF47)
+  <dialog class="dialogo" id="dialogo-borrar-bloque" aria-labelledby="dialogo-titulo" aria-describedby="dialogo-texto">
+    <h2 id="dialogo-titulo">Eliminar bloque</h2>
+    <p id="dialogo-texto"></p>
+    <div class="acciones acciones-columna">
+      <button type="button" class="boton boton-peligro" id="dialogo-confirmar">Eliminar</button>
+      <button type="button" class="boton boton-secundario" id="dialogo-cancelar">Cancelar</button>
+    </div>
+  </dialog>
+</section>

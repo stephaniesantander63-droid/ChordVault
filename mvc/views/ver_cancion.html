@@ -1,0 +1,69 @@
+$def with (cancion)
+$var titulo: Datos de la canción
+$var seccion: repertorio
+$ token = cancion['token']
+$ estado = cancion['estado_conversion']
+$ texto_estado, clase_estado = etiqueta_estado(estado)
+$ motivo = cancion.get('mensaje_error') or ''
+<section>
+  <h1>$cancion['titulo']</h1>
+
+  $if estado == 'error':
+    <div class="aviso aviso-error" role="alert">
+      <strong>No se pudo procesar la canción</strong>
+      <span class="aviso-detalle">$motivo</span>
+    </div>
+
+  $if estado == 'sin_audio':
+    <div class="aviso aviso-info" role="status">
+      <strong>Esta canción es una ficha</strong>
+      <span class="aviso-detalle">Todavía no tiene audio ni partitura. Adjunta tu propio MP3 y la convertimos a partitura.</span>
+    </div>
+
+  <dl class="datos tarjeta">
+    <div class="dato">
+      <dt>Artista</dt>
+      <dd>$cancion['artista']</dd>
+    </div>
+    <div class="dato">
+      <dt>Género</dt>
+      <dd>$(cancion.get('genero') or 'Sin especificar')</dd>
+    </div>
+    <div class="dato">
+      <dt>Tono</dt>
+      <dd>$(cancion.get('tono') or 'Sin especificar')</dd>
+    </div>
+    <div class="dato">
+      <dt>Duración</dt>
+      <dd>$dur_cancion(cancion.get('duracion_segundos'))</dd>
+    </div>
+    <div class="dato">
+      <dt>Tempo</dt>
+      <dd>$(str(cancion['tempo_bpm']) + ' BPM' if cancion.get('tempo_bpm') else '—')</dd>
+    </div>
+    <div class="dato">
+      <dt>Subida el</dt>
+      <dd>$fecha(cancion['fecha_subida'])</dd>
+    </div>
+    <div class="dato">
+      <dt>Estado</dt>
+      <dd><span class="etiqueta etiqueta-$clase_estado">$texto_estado</span></dd>
+    </div>
+  </dl>
+
+  <div class="acciones acciones-columna">
+    $if estado == 'lista':
+      <a class="boton" href="/visor/$token">Abrir partitura</a>
+    $elif estado == 'sin_audio':
+      <a class="boton" href="/adjuntar_audio/$token">$:icono('subir') Adjuntar mi MP3</a>
+    $else:
+      <button type="button" class="boton" disabled aria-disabled="true">La partitura aún no está lista</button>
+    $if en_proceso(estado):
+      <a class="boton boton-secundario" href="/estado_conversion/$token">Ver el avance de la conversión</a>
+    $if estado == 'error':
+      <a class="boton" href="/subir_cancion">Subir otro archivo</a>
+    <a class="boton boton-secundario" href="/editar_cancion/$token">$:icono('editar') Editar</a>
+    <a class="boton boton-peligro-borde" href="/borrar_cancion/$token">$:icono('borrar') Eliminar</a>
+    <a class="boton boton-secundario" href="/repertorio">Volver al repertorio</a>
+  </div>
+</section>

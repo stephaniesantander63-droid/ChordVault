@@ -1,0 +1,9 @@
+$def with (titulo, ident, calculo)
+$# Tarjeta de un dato de «Mis estadísticas» (RF56 a RF58). Si el cálculo falló, muestra el mensaje con su código.
+<li class="tarjeta tarjeta-dato">
+  <h2 class="dato-titulo">$titulo</h2>
+  $if calculo.error:
+    <p class="dato-error" role="alert">$calculo.error</p>
+  $else:
+    <p class="dato-valor" id="$ident">$calculo.valor</p>
+</li>

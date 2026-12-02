@@ -1,0 +1,45 @@
+$def with (total, cantidad, promedio, grafica, hay_sesiones)
+$var titulo: Mis estadísticas
+$var seccion: estadisticas
+$var scripts: js/vendor/chart.umd.js js/estadisticas.js
+<section>
+  <h1>Mis estadísticas</h1>
+
+  <ul class="rejilla-datos">
+    $:parcial.dato('Tiempo total de práctica', 'dato-total', total)
+    $:parcial.dato('Sesiones realizadas', 'dato-sesiones', cantidad)
+    $:parcial.dato('Promedio por sesión', 'dato-promedio', promedio)
+  </ul>
+
+  $if not hay_sesiones:
+    <div class="vacio">
+      <p class="vacio-titulo">Aún no tienes sesiones. Completa tu primera sesión de práctica</p>
+      <a class="boton" href="/rutinas">Ir a mis rutinas</a>
+    </div>
+
+  <section class="tarjeta panel" aria-labelledby="titulo-grafica">
+    <h2 id="titulo-grafica">Minutos por día (últimos 7 días)</h2>
+
+    $if grafica.error:
+      <p class="dato-error" role="alert">$grafica.error</p>
+    $else:
+      $ datos = grafica.valor
+      <div class="grafica" id="grafica-contenedor">
+        <canvas id="grafica-minutos" role="img" aria-label="$datos.resumen_para_lectores()" data-etiquetas="$a_json(datos.etiquetas)" data-valores="$a_json(datos.minutos)"></canvas>
+      </div>
+      <p class="aviso aviso-error" id="grafica-error" role="alert" hidden>No se pudo dibujar la gráfica</p>
+      <div id="grafica-alternativa" hidden>
+        $:parcial.lista_grafica(datos)
+      </div>
+      <noscript>
+        <p class="aviso aviso-error" role="alert">No se pudo dibujar la gráfica</p>
+        $:parcial.lista_grafica(datos)
+      </noscript>
+      $if not datos.hubo_practica:
+        <p class="grafica-vacia">No practicaste en los últimos 7 días</p>
+  </section>
+
+  <p class="acciones">
+    <a class="boton boton-secundario" href="/historial">Ver historial</a>
+  </p>
+</section>

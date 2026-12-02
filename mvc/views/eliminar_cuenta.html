@@ -1,0 +1,18 @@
+$def with (error)
+$var titulo: Eliminar cuenta
+$var seccion: cuenta
+<section>
+  <h1>Eliminar cuenta</h1>
+
+  <p class="aviso aviso-error" role="alert">Se eliminarán tu cuenta, tus canciones, tus rutinas y tu historial de práctica. Esta acción no se puede deshacer</p>
+
+  <form method="post" action="/eliminar_cuenta" class="formulario" data-validar novalidate>
+    $:csrf_input()
+    $:parcial.campo('password', 'Escribe tu contraseña para confirmar *', 'password', '', error, True, 'maxlength="64" autocomplete="current-password" data-msg="Escribe tu contraseña para confirmar"')
+
+    <div class="acciones acciones-columna">
+      <button type="submit" class="boton boton-peligro">Eliminar</button>
+      <a class="boton boton-secundario" href="/mi_cuenta">Cancelar</a>
+    </div>
+  </form>
+</section>

@@ -1,0 +1,10 @@
+$def with (mensaje, codigo)
+$var titulo: No se pudo completar
+<section class="estado-pantalla">
+  <h1>Algo salió mal</h1>
+  <p class="aviso aviso-error" role="alert">$mensaje</p>
+  $if contexto().autenticado:
+    <p><a class="boton" href="/index">Ir al inicio</a></p>
+  $else:
+    <p><a class="boton" href="/login">Ir a iniciar sesión</a></p>
+</section>

@@ -1,0 +1,9 @@
+$def with (nombre, etiqueta, valor='', error='', requerido=False, atributos='', ayuda='')
+$# Área de texto (RNT08): igual que el campo de una línea, con etiqueta asociada, mensaje bajo el campo y aria-invalid.
+<div class="campo">
+  <label for="$nombre">$etiqueta</label>
+  <textarea id="$nombre" name="$nombre" class="entrada"$:(' required' if requerido else '')$:(' aria-invalid="true"' if error else '') aria-describedby="err-$nombre$:(' ayuda-' + nombre if ayuda else '')" $:atributos>$valor</textarea>
+  $if ayuda:
+    <p class="ayuda" id="ayuda-$nombre">$ayuda</p>
+  <p class="error-campo" id="err-$nombre" role="alert">$error</p>
+</div>

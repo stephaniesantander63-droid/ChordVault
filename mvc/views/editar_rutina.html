@@ -1,0 +1,8 @@
+$def with (rutina, valores, errores)
+$var titulo: Editar rutina
+$var seccion: practica
+$ token = rutina['token']
+<section>
+  <h1>Editar rutina</h1>
+  $:parcial.form_rutina('/editar_rutina/' + token, valores, errores, 'Guardar cambios', '/ver_rutina/' + token)
+</section>

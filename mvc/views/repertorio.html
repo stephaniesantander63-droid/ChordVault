@@ -1,0 +1,34 @@
+$def with (canciones, tiene_canciones, artistas, filtros, contador, ejemplos_faltantes=0)
+$var titulo: Mi repertorio
+$var seccion: repertorio
+$var scripts: js/repertorio.js
+<section>
+  <h1>Mi repertorio</h1>
+
+  <p class="acciones">
+    <a class="boton boton-bloque" href="/subir_cancion">$:icono('subir') Subir canción</a>
+  </p>
+  $if ejemplos_faltantes:
+    <form method="post" action="/cargar_ejemplos" class="acciones">
+      $:csrf_input()
+      <button type="submit" class="boton boton-secundario boton-bloque">$:icono('repertorio') Cargar canciones de ejemplo ($ejemplos_faltantes)</button>
+    </form>
+  <p class="contador" id="contador-canciones" role="status">$contador</p>
+
+  <form id="filtros-repertorio" class="filtros" method="get" action="/repertorio" role="search" aria-label="Buscar y filtrar canciones">
+    <div class="campo">
+      <label for="q" class="solo-lectores">Buscar por título o artista</label>
+      <input id="q" name="q" type="search" class="entrada" maxlength="100" value="$filtros['q']" placeholder="Buscar por título o artista" autocomplete="off" enterkeyhint="search" data-url="/buscar_cancion">
+    </div>
+    <div class="filtros-selectores">
+      $:parcial.selector('artista', 'Artista', artistas, filtros['artista'], '', 'Todos', False, 'data-url="/filtrar_artista"')
+      $:parcial.selector('genero', 'Género', GENEROS, filtros['genero'], '', 'Todos', False, 'data-url="/filtrar_genero"')
+      $:parcial.selector('tono', 'Tono', TONOS, filtros['tono'], '', 'Todos', False, 'data-url="/filtrar_tono"')
+    </div>
+    <noscript><button type="submit" class="boton boton-secundario">Aplicar</button></noscript>
+  </form>
+
+  <div id="lista-canciones" aria-live="polite" aria-busy="false">
+    $:parcial.lista_canciones(canciones, tiene_canciones, filtros['q'])
+  </div>
+</section>

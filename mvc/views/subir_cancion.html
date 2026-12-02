@@ -1,0 +1,30 @@
+$def with (valores, errores, reseleccionar=False)
+$var titulo: Subir canción
+$var seccion: repertorio
+$var scripts: js/subir_cancion.js
+<section>
+  <h1>Subir canción</h1>
+
+  <form method="post" action="/subir_cancion" enctype="multipart/form-data" class="formulario" id="formulario-subir" data-validar novalidate>
+    $:csrf_input()
+
+    $:parcial.campo('titulo', 'Título *', 'text', valores.get('titulo', ''), errores.get('titulo', ''), True, 'maxlength="100" autocomplete="off" data-regla="texto:1-100" data-msg="El título es obligatorio"')
+    $:parcial.campo('artista', 'Artista *', 'text', valores.get('artista', ''), errores.get('artista', ''), True, 'maxlength="100" autocomplete="off" data-regla="texto:1-100" data-msg="El artista es obligatorio"')
+    $:parcial.selector('genero', 'Género (opcional)', GENEROS, valores.get('genero', ''), errores.get('genero', ''), 'Selecciona un género')
+    $:parcial.selector('tono', 'Tono (opcional)', TONOS, valores.get('tono', ''), errores.get('tono', ''), 'Selecciona un tono')
+
+    <div class="campo">
+      <label for="archivo">Archivo MP3 *</label>
+      <input id="archivo" name="archivo" type="file" class="entrada entrada-archivo" accept=".mp3,audio/mpeg" required data-max-bytes="$MAX_BYTES" aria-describedby="ayuda-archivo$:(' reseleccionar' if reseleccionar else '') err-archivo"$:(' aria-invalid="true"' if errores.get('archivo') else '')>
+      <p class="ayuda" id="ayuda-archivo">Solo archivos .mp3 de hasta $MAX_MB MB</p>
+      $if reseleccionar:
+        <p class="ayuda ayuda-destacada" id="reseleccionar">Vuelve a seleccionar el archivo</p>
+      <p class="error-campo" id="err-archivo" role="alert">$errores.get('archivo', '')</p>
+    </div>
+
+    <div class="acciones acciones-columna">
+      <button type="submit" class="boton boton-bloque" id="boton-subir" data-texto-envio="Subiendo...">Subir canción</button>
+      <a class="boton boton-secundario boton-bloque" href="/repertorio">Cancelar</a>
+    </div>
+  </form>
+</section>

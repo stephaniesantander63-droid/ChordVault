@@ -1,0 +1,122 @@
+$def with (cancion, secciones, total_compases, partitura_valida)
+$var titulo: Partitura
+$var seccion: repertorio
+$var scripts: js/vendor/vexflow.js js/visor.js
+$ token = cancion['token']
+<section class="visor">
+  <div class="visor-encabezado">
+    <a class="boton boton-secundario boton-chico visor-volver" href="/ver_cancion/$token" data-volver>‹ Volver</a>
+    <div class="visor-titulos">
+      <h1 class="visor-titulo">$cancion['titulo']</h1>
+      <p class="visor-artista">$cancion['artista']</p>
+    </div>
+    $if cancion.get('tono'):
+      <span class="visor-tono" role="img" aria-label="Tono $nombre_tono(cancion['tono'])">$texto_tono(cancion['tono'])</span>
+  </div>
+
+  <noscript>
+    <p class="aviso aviso-error" role="alert">Activa JavaScript en tu navegador para ver y escuchar la partitura</p>
+  </noscript>
+
+  $# RF27, alt. 2: el mismo aviso lo muestra el servidor (JSON ilegible) o el JavaScript (si falla al leerlo o dibujarlo)
+  <div class="vacio" id="partitura-error" role="alert"$:('' if not partitura_valida else ' hidden')>
+    <p class="vacio-titulo">No pudimos mostrar la partitura</p>
+    <a class="boton" href="/repertorio">Volver al repertorio</a>
+  </div>
+
+  $if partitura_valida:
+    <div id="visor-app" class="visor-app"
+         data-url-partitura="/partitura/$token"
+         data-url-secciones="/secciones/$token"
+         data-url-crear-seccion="/crear_seccion/$token"
+         data-total-compases="$total_compases"
+         data-secciones="$a_json(secciones)">
+
+      <div class="partitura" id="partitura" role="region" aria-label="Partitura de la canción" tabindex="0">
+        <p class="partitura-estado" id="partitura-estado">Dibujando la partitura...</p>
+      </div>
+
+      <div class="reproductor" role="group" aria-label="Reproductor de audio">
+        <audio id="audio" preload="metadata" src="/audio/$token"></audio>
+        <div id="avisos-reproductor" aria-live="polite"></div>
+
+        <div class="reproductor-botones">
+          <button type="button" class="boton boton-secundario boton-salto" id="btn-retroceder" disabled>
+            $:icono('retroceder')
+            <span>Retroceder 5 s</span>
+          </button>
+          <button type="button" class="boton boton-reproducir" id="btn-reproducir">
+            <span class="reproducir-contenido" data-modo="reproducir">
+              $:icono('play')
+              <span>Reproducir</span>
+            </span>
+            <span class="reproducir-contenido" data-modo="pausar" hidden>
+              $:icono('pausa')
+              <span>Pausar</span>
+            </span>
+          </button>
+          <button type="button" class="boton boton-secundario boton-salto" id="btn-adelantar" disabled>
+            $:icono('adelantar')
+            <span>Adelantar 5 s</span>
+          </button>
+        </div>
+
+        <div class="reproductor-barra">
+          <label class="solo-lectores" for="barra-progreso">Posición de la canción</label>
+          <div class="pista">
+            <span class="pista-riel" aria-hidden="true"><span class="pista-relleno" id="pista-relleno"></span></span>
+            <input type="range" id="barra-progreso" min="0" max="1000" step="1" value="0" disabled>
+          </div>
+          <span class="reproductor-porcentaje" id="porcentaje">0 %</span>
+        </div>
+        <p class="reproductor-tiempo" id="tiempo">0:00 / --:--</p>
+      </div>
+
+      <div class="transposicion" role="group" aria-labelledby="titulo-transposicion">
+        <p class="transposicion-titulo" id="titulo-transposicion">Transponer (semitonos)</p>
+        <div class="transposicion-control">
+          <button type="button" class="boton boton-secundario boton-icono" id="btn-transponer-menos" aria-label="Bajar un semitono" aria-describedby="ayuda-transposicion">−</button>
+          <span class="transposicion-valor" id="valor-transposicion" aria-live="polite">0</span>
+          <button type="button" class="boton boton-secundario boton-icono" id="btn-transponer-mas" aria-label="Subir un semitono" aria-describedby="ayuda-transposicion">+</button>
+        </div>
+        <p class="ayuda transposicion-ayuda" id="ayuda-transposicion"></p>
+      </div>
+
+      <section class="secciones tarjeta" aria-labelledby="titulo-secciones">
+        <div class="secciones-cabecera">
+          <h2 id="titulo-secciones">Secciones</h2>
+          <button type="button" class="boton boton-chico" id="btn-agregar-seccion" aria-expanded="false" aria-controls="form-seccion">
+            $:icono('mas')
+            <span>Agregar sección</span>
+          </button>
+        </div>
+
+        <div id="avisos-secciones" aria-live="polite"></div>
+
+        <form id="form-seccion" class="formulario form-seccion" method="post" action="/crear_seccion/$token" novalidate hidden>
+          $:csrf_input()
+          $:parcial.selector('tipo', 'Tipo *', TIPOS_SECCION.items(), '', '', 'Selecciona un tipo', True)
+          $:parcial.campo('compas_inicio', 'Compás de inicio *', 'number', '', '', True, 'min="1" step="1" inputmode="numeric" autocomplete="off"')
+          $:parcial.campo('compas_fin', 'Compás de fin *', 'number', '', '', True, 'min="1" step="1" inputmode="numeric" autocomplete="off"')
+          <div class="acciones acciones-columna">
+            <button type="submit" class="boton">Guardar sección</button>
+            <button type="button" class="boton boton-secundario" id="btn-cancelar-seccion">Cancelar</button>
+          </div>
+        </form>
+
+        <div id="lista-secciones">
+          $:parcial.secciones(secciones)
+        </div>
+      </section>
+
+      $# RNT10: confirmación antes de eliminar una sección (RF38)
+      <dialog class="dialogo" id="dialogo-borrar-seccion" aria-labelledby="dialogo-titulo" aria-describedby="dialogo-texto">
+        <h2 id="dialogo-titulo">Eliminar sección</h2>
+        <p id="dialogo-texto"></p>
+        <div class="acciones acciones-columna">
+          <button type="button" class="boton boton-peligro" id="dialogo-confirmar">Eliminar</button>
+          <button type="button" class="boton boton-secundario" id="dialogo-cancelar">Cancelar</button>
+        </div>
+      </dialog>
+    </div>
+</section>
