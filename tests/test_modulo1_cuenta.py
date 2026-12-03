@@ -23,9 +23,11 @@ class TestRF01AvisoPrivacidad:
         r = cliente.get("/aviso_privacidad")
         assert r.estado == 200
         for texto in ("Aviso de Privacidad", "Versión 1.0", "Qué datos recolectamos", "Para qué los usamos",
-                      "Con quién se comparten", "Cómo consultar, corregir o eliminar tus datos", "Contacto"):
+                      "Con quién se comparten", "Cómo consultar, corregir o eliminar tus datos"):
             assert texto in r.html
         assert "Con nadie" in r.html
+        assert "Contacto" not in r.html and "Responsable" not in r.html          # ese bloque ya no está
+        assert "instrumento" not in r.html.lower()                               # ya no se pide el instrumento
         assert ">Volver<" in r.html and 'href="/login"' in r.html
 
     def test_tambien_se_puede_leer_con_sesion(self, cliente):
@@ -48,12 +50,10 @@ class TestRF02Registro:
     def test_formulario(self, cliente):
         r = cliente.get("/registro")
         assert r.estado == 200
-        for etiqueta in ("Crear cuenta", "Nombre *", "Correo electrónico *", "Instrumento principal (opcional)",
-                         "Contraseña *", "Confirmar contraseña *", "¿Ya tienes cuenta? Inicia sesión",
-                         "Selecciona un instrumento"):
+        for etiqueta in ("Crear cuenta", "Nombre *", "Correo electrónico *",
+                         "Contraseña *", "Confirmar contraseña *", "¿Ya tienes cuenta? Inicia sesión"):
             assert etiqueta in r.html, etiqueta
-        for instrumento in ("Guitarra", "Bajo", "Piano o teclado", "Batería", "Voz", "Violín", "Otro"):
-            assert f">{instrumento}</option>" in r.html
+        assert "nstrumento" not in r.html and 'name="instrumento"' not in r.html     # solo hay guitarra: no se pregunta
         assert 'type="password"' in r.html and 'type="email"' in r.html
         assert 'href="/login"' in r.html
 
@@ -70,10 +70,11 @@ class TestRF02Registro:
         # el aviso aparece en /login
         assert aviso(cliente.get("/login").html) == "Cuenta creada correctamente. Ahora puedes iniciar sesión"
 
-    def test_instrumento_es_opcional(self, cliente, bd):
-        r = cliente.registrar(instrumento="")
+    def test_el_instrumento_es_siempre_guitarra(self, cliente, bd):
+        """No hay selector: aunque alguien mande otro valor a mano, la cuenta guarda «Guitarra»."""
+        r = cliente.registrar(instrumento="Kazoo")
         assert r.estado == 303
-        assert usuarios(bd)[0]["instrumento"] is None
+        assert usuarios(bd)[0]["instrumento"] == "Guitarra"
 
     @pytest.mark.parametrize("nombre", ["", "   ", "A", "x" * 61])
     def test_nombre_invalido(self, cliente, bd, nombre):
@@ -105,15 +106,9 @@ class TestRF02Registro:
         assert error_de(r.html, "confirmar") == "Las contraseñas no coinciden"
         assert usuarios(bd) == []
 
-    def test_instrumento_fuera_del_catalogo(self, cliente, bd):
-        r = cliente.registrar(instrumento="Kazoo")
-        assert error_de(r.html, "instrumento") == "Selecciona una opción de la lista"
-        assert usuarios(bd) == []
-
     def test_conserva_lo_escrito_menos_las_contrasenas(self, cliente):
         r = cliente.registrar(nombre="Ana", correo="ana@correo.com", password="corta", confirmar="corta")
         assert 'value="Ana"' in r.html and 'value="ana@correo.com"' in r.html
-        assert 'selected>Guitarra' in r.html
         assert "corta" not in r.html                                # las contraseñas no se devuelven
         assert re.search(r'id="password"[^>]*value=""', r.html)
         assert 'aria-invalid="true"' in r.html                      # RNT08.3
@@ -226,19 +221,15 @@ class TestRF06MiCuenta:
         cliente.entrar(nombre="Ana López", correo="ana@correo.com")
         r = cliente.get("/mi_cuenta")
         assert r.estado == 200
-        orden = ["Nombre", "Correo electrónico", "Instrumento principal", "Aviso de Privacidad", "Miembro desde"]
+        orden = ["Nombre", "Correo electrónico", "Aviso de Privacidad", "Miembro desde"]
         posiciones = [r.html.index(f"<dt>{t}</dt>") for t in orden]
         assert posiciones == sorted(posiciones)
-        assert "Ana López" in r.html and "ana@correo.com" in r.html and "Guitarra" in r.html
+        assert "Ana López" in r.html and "ana@correo.com" in r.html
+        assert "nstrumento" not in r.html                                # solo hay guitarra: no se muestra
         assert re.search(r"Aceptado el \d{2}/\d{2}/\d{4} a las \d{2}:\d{2} \(versión 1\.0\)", r.html)
         for boton in ("Editar mis datos", "Cambiar contraseña", "Eliminar mi cuenta"):
             assert boton in r.html
         assert "pbkdf2" not in r.html and "scrypt" not in r.html     # nunca el hash
-
-    def test_sin_instrumento(self, cliente):
-        cliente.registrar(instrumento="")
-        cliente.iniciar_sesion()
-        assert "Sin especificar" in cliente.get("/mi_cuenta").html
 
     def test_solo_muestra_los_datos_del_usuario_de_la_sesion(self, app, cliente):
         from conftest import Navegador
@@ -264,16 +255,16 @@ class TestRF07EditarCuenta:
         cliente.entrar(nombre="Ana López")
         r = cliente.get("/editar_cuenta")
         assert "Editar mis datos" in r.html and 'value="Ana López"' in r.html
-        assert 'value="ana@correo.com"' in r.html and "selected>Guitarra" in r.html
+        assert 'value="ana@correo.com"' in r.html and "nstrumento" not in r.html
         assert "Guardar cambios" in r.html and 'href="/mi_cuenta">Cancelar<' in r.html
 
     def test_flujo_principal(self, cliente, bd):
         cliente.entrar()
-        r = cliente.post("/editar_cuenta", {"nombre": " Ana María ", "correo": "NUEVO@correo.com", "instrumento": "Voz"})
+        r = cliente.post("/editar_cuenta", {"nombre": " Ana María ", "correo": "NUEVO@correo.com", "instrumento": "Voz"})   # el instrumento se ignora
         assert r.estado == 303 and r.ubicacion == "/mi_cuenta"
         assert aviso(cliente.get("/mi_cuenta").html) == "Datos actualizados correctamente"
         fila = usuarios(bd)[0]
-        assert (fila["nombre"], fila["correo"], fila["instrumento"]) == ("Ana María", "nuevo@correo.com", "Voz")
+        assert (fila["nombre"], fila["correo"], fila["instrumento"]) == ("Ana María", "nuevo@correo.com", "Guitarra")
 
     def test_puede_conservar_su_propio_correo(self, cliente):
         cliente.entrar()

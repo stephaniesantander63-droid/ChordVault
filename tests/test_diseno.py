@@ -168,7 +168,7 @@ class TestOjitoDeLaContrasena:
         arbol = Arbol(cliente.get("/registro").html)
         otros = [c for c in arbol.nodos if c["etiqueta"] in ("input", "select", "textarea")
                  and c["atributos"].get("type") not in ("password", "hidden", "checkbox")]
-        assert {c["atributos"].get("name") for c in otros} >= {"nombre", "correo", "instrumento"}
+        assert {c["atributos"].get("name") for c in otros} >= {"nombre", "correo"}
         for campo in otros:
             assert "campo-clave" not in (campo["padre"]["atributos"].get("class") or "").split(), campo["atributos"]
             assert "data-clave" not in campo["atributos"]

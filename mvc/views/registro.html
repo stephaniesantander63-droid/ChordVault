@@ -12,7 +12,6 @@ $var titulo: Crear cuenta
 
     $:parcial.campo('nombre', 'Nombre *', 'text', valores.get('nombre', ''), errores.get('nombre', ''), True, 'minlength="2" maxlength="60" autocomplete="name" data-regla="texto:2-60" data-msg="El nombre debe tener entre 2 y 60 caracteres"')
     $:parcial.campo('correo', 'Correo electrónico *', 'email', valores.get('correo', ''), errores.get('correo', ''), True, 'maxlength="254" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" data-regla="correo" data-msg="Escribe un correo válido, por ejemplo nombre@correo.com"')
-    $:parcial.selector('instrumento', 'Instrumento principal (opcional)', INSTRUMENTOS, valores.get('instrumento', ''), errores.get('instrumento', ''), 'Selecciona un instrumento')
     $:parcial.campo('password', 'Contraseña *', 'password', '', errores.get('password', ''), True, 'minlength="8" maxlength="64" autocomplete="new-password" data-regla="password" data-msg="La contraseña debe tener de 8 a 64 caracteres, con al menos una letra y un número"', 'De 8 a 64 caracteres, con al menos una letra y un número.')
     $:parcial.campo('confirmar', 'Confirmar contraseña *', 'password', '', errores.get('confirmar', ''), True, 'maxlength="64" autocomplete="new-password" data-regla="igual:#password" data-msg="Las contraseñas no coinciden"')
 

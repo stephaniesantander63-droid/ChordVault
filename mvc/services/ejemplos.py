@@ -116,6 +116,37 @@ def _copiar_pieza(id_usuario: int, pieza: dict[str, Any]) -> tuple[str, str, str
     return rutas
 
 
+def restaurar_archivos(cancion: dict[str, Any]) -> bool:
+    """Vuelve a copiar a almacen/ los archivos de una PIEZA de ejemplo que la base de datos da por «lista» pero que
+    no están en esta computadora. Regresa True si copió algo.
+
+    Pasa cuando varias personas comparten el mismo proyecto de Supabase: las filas viven en la base de datos, pero
+    almacen/ es local de cada equipo, así que la pieza existe en la cuenta y sus archivos no. Las piezas de ejemplo
+    salen de mvc/ejemplos/piezas/, por eso se pueden reconstruir; el MP3 que subió una persona no (ese se vuelve a
+    adjuntar). Nunca lanza error: si algo falla, se registra y la pantalla muestra su aviso de siempre.
+    """
+    if cancion.get("estado_conversion") != "lista":
+        return False
+    clave = _clave(cancion.get("titulo") or "", cancion.get("artista") or "")
+    pieza = next((p for p in catalogo() if p["tipo"] == "pieza" and p["clave"] == clave), None)
+    if pieza is None or not _ID_PIEZA.match(pieza["id"]):
+        return False
+    pares = (("archivo_mp3", "mp3"), ("archivo_midi", "mid"), ("archivo_partitura", "json"))
+    copio = False
+    for campo, extension in pares:
+        relativa = cancion.get(campo)
+        if not relativa or archivos.existe(relativa):
+            continue
+        try:
+            destino = archivos.ruta_segura(relativa)
+            destino.parent.mkdir(parents=True, exist_ok=True)
+            copyfile(CARPETA_PIEZAS / f"{pieza['id']}.{extension}", destino)
+            copio = True
+        except (OSError, ValueError):
+            logger.exception("No se pudo restaurar %s de la pieza de ejemplo %s", campo, pieza["id"])
+    return copio
+
+
 def sembrar(id_usuario: int) -> dict[str, int]:
     """Crea en la cuenta los ejemplos que le faltan. Regresa cuántas fichas y cuántas piezas se agregaron.
 

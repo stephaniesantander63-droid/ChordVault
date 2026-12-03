@@ -7,7 +7,8 @@ TONOS: list[str] = [
     "Cm", "C#m", "Dm", "D#m", "Em", "Fm", "F#m", "Gm", "G#m", "Am", "A#m", "Bm",
 ]
 
-INSTRUMENTOS: list[str] = ["Guitarra", "Bajo", "Piano o teclado", "Batería", "Voz", "Violín", "Otro"]
+# ChordVault es solo para guitarra: no hay selector de instrumento. La cuenta guarda siempre este valor.
+INSTRUMENTO: str = "Guitarra"
 
 TIPOS_SECCION: dict[str, str] = {
     "verso": "Verso",
@@ -32,7 +33,7 @@ ESTADOS_CONVERSION: tuple[str, ...] = ("pendiente", "convirtiendo_midi", "genera
 # RF17: etapa y porcentaje que se muestran para cada estado
 AVANCE_CONVERSION: dict[str, tuple[str, int]] = {
     "pendiente": ("En cola...", 10),
-    "convirtiendo_midi": ("Convirtiendo el audio a notas...", 40),
+    "convirtiendo_midi": ("Separando la guitarra y convirtiendo a notas...", 40),
     "generando_partitura": ("Dibujando la partitura...", 75),
     "lista": ("La partitura está lista", 100),
 }

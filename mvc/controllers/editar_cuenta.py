@@ -4,7 +4,7 @@ import logging
 from mvc.controllers.comun import capturar, formulario, redirigir, render, texto, usuario
 from mvc.controllers.registro import MSG_CORREO_REPETIDO
 from mvc.models.model_usuarios import ModelUsuarios
-from mvc.services import catalogos, sesion, validaciones
+from mvc.services import sesion, validaciones
 
 logger = logging.getLogger(__name__)
 
@@ -17,8 +17,7 @@ class EditarCuenta:
         if not perfil:
             sesion.cerrar()
             redirigir("/login", "Tu cuenta ya no existe", "error")
-        valores = {"nombre": perfil["nombre"], "correo": perfil["correo"],
-                   "instrumento": perfil.get("instrumento") or ""}
+        valores = {"nombre": perfil["nombre"], "correo": perfil["correo"]}
         return render.editar_cuenta(valores, {})
 
     @capturar("RF07")
@@ -27,16 +26,13 @@ class EditarCuenta:
         form = formulario()
         nombre = texto(form, "nombre")
         correo = texto(form, "correo").lower()
-        instrumento = texto(form, "instrumento")
-        valores = {"nombre": nombre, "correo": correo, "instrumento": instrumento}
+        valores = {"nombre": nombre, "correo": correo}
 
         err: dict[str, str] = {}
         if mensaje := validaciones.error_nombre(nombre):
             err["nombre"] = mensaje
         if mensaje := validaciones.error_correo(correo):
             err["correo"] = mensaje
-        if mensaje := validaciones.error_opcion(instrumento, catalogos.INSTRUMENTOS):
-            err["instrumento"] = mensaje
 
         modelo = ModelUsuarios()
         # RF07.4: al buscar si el correo ya existe se ignora la fila del propio usuario
@@ -46,7 +42,7 @@ class EditarCuenta:
             return render.editar_cuenta(valores, err)   # no se modifica la fila
 
         try:
-            actualizado = modelo.actualizarDatos(id_usuario, nombre, correo, instrumento)
+            actualizado = modelo.actualizarDatos(id_usuario, nombre, correo)
         except Exception as error:  # noqa: BLE001
             if "23505" in str(error) or "duplicate key" in str(error).lower():
                 return render.editar_cuenta(valores, {"correo": MSG_CORREO_REPETIDO})

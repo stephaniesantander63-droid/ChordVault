@@ -4,7 +4,7 @@ import logging
 import config
 from mvc.controllers.comun import capturar, formulario, redirigir, render, texto
 from mvc.models.model_usuarios import ModelUsuarios
-from mvc.services import catalogos, ejemplos, errores, formato, plantillas, seguridad, validaciones
+from mvc.services import ejemplos, errores, formato, plantillas, seguridad, validaciones
 
 logger = logging.getLogger(__name__)
 
@@ -40,21 +40,18 @@ class Registro:
         form = formulario()
         nombre = texto(form, "nombre")
         correo = texto(form, "correo").lower()          # RF02 paso 4: el correo se guarda en minúsculas
-        instrumento = texto(form, "instrumento")
         password = form.get("password") or ""             # las contraseñas NO se recortan
         confirmar = form.get("confirmar") or ""
         # RF03.2: si el campo de la casilla no llega, se trata como casilla sin marcar
         acepta = form.get("aviso") == "1"
 
-        valores = {"nombre": nombre, "correo": correo, "instrumento": instrumento, "aviso": acepta}
+        valores = {"nombre": nombre, "correo": correo, "aviso": acepta}
         err: dict[str, str] = {}
 
         if mensaje := validaciones.error_nombre(nombre):
             err["nombre"] = mensaje
         if mensaje := validaciones.error_correo(correo):
             err["correo"] = mensaje
-        if mensaje := validaciones.error_opcion(instrumento, catalogos.INSTRUMENTOS):
-            err["instrumento"] = mensaje
         if mensaje := validaciones.error_password(password):
             err["password"] = mensaje
         if confirmar != password:
@@ -72,7 +69,7 @@ class Registro:
 
         ahora = formato.ahora_iso()
         try:
-            nuevo = modelo.insertarUsuario(nombre, correo, instrumento, seguridad.cifrar_password(password),
+            nuevo = modelo.insertarUsuario(nombre, correo, seguridad.cifrar_password(password),
                                            config.AVISO_VERSION, ahora, ahora)
         except Exception as error:  # noqa: BLE001
             # Dos registros simultáneos con el mismo correo: la restricción UNIQUE de la base responde

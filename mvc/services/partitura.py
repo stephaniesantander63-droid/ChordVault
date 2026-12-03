@@ -8,14 +8,15 @@ El JSON tiene la estructura de RTT04:
 
 Extensiones que usa esta versión (VexFlow las entiende y el visor las lee):
   * `duracion` con una «r» al final es un silencio: «qr» (silencio de negra), «wr» (compás vacío).
-  * `clave`: «sol» o «fa», según qué tan graves sean las notas de la canción.
+  * `clave`: siempre «sol» y `instrumento`: «guitarra». Las alturas del JSON son las que SUENAN; el visor las
+    escribe una octava más arriba y marca el «8» bajo la clave, como se lee la guitarra. Los archivos de
+    versiones anteriores (sin `instrumento`, algunos con clave de «fa») se siguen leyendo igual.
 La partitura es una aproximación: el compás es siempre 4/4 y las duraciones se ajustan a
 redonda, blanca, negra, corchea o semicorchea (RTT05.4).
 """
 import logging
 import math
 import re
-import statistics
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
@@ -153,15 +154,14 @@ def construir(notas: list[tuple[float, float, int]], tempo_bpm: int, duracion_au
             "notas": figuras,
         })
 
-    alturas = [n[2] for n in notas]
-    mediana = statistics.median(alturas) if alturas else 60
     fin_midi = max((n[1] for n in notas), default=0.0)
     return {
         "version": 1,
         "tempo_bpm": int(tempo_bpm),
         "compas": "4/4",
         "duracion_segundos": round(float(duracion_audio if duracion_audio else fin_midi), 1),
-        "clave": "fa" if mediana < 57 else "sol",
+        "clave": "sol",
+        "instrumento": "guitarra",
         "compases": compases,
     }
 
@@ -227,6 +227,8 @@ def documento_valido(datos: Any) -> bool:
     if not isinstance(compases, list) or len(compases) > MAX_COMPASES:
         return False
     if datos.get("clave", "sol") not in CLAVES_MUSICALES:
+        return False
+    if datos.get("instrumento") not in (None, "guitarra"):
         return False
     duracion = datos.get("duracion_segundos")
     if duracion is not None and not _es_numero(duracion):

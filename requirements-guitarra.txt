@@ -1,0 +1,13 @@
+# OPCIONAL. Separar la guitarra del resto de la canción con una red neuronal (Demucs, modelo htdemucs_6s).
+#
+# ChordVault funciona SIN estos paquetes: usa su filtro de audio incluido (quita batería, ruido, bajo muy grave y
+# agudos). Instálalos si quieres separar de verdad la guitarra de la voz, el bajo, la batería y el piano.
+#   pip install -r requirements-guitarra.txt
+# Pesan cerca de 1 GB (PyTorch) y la primera vez bajan el modelo de internet (~50 MB). Cada canción tarda varios
+# minutos en una computadora sin GPU. Con ellos instalados, AISLAR_GUITARRA=auto (en .env) usa Demucs solo.
+-r requirements.txt
+
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
+torchaudio
+demucs

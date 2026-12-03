@@ -319,7 +319,7 @@ def cancion_en_estado(bd, estado, id_usuario=None, **campos):
 
 ETAPAS = [
     ("pendiente", "En cola...", 10),
-    ("convirtiendo_midi", "Convirtiendo el audio a notas...", 40),
+    ("convirtiendo_midi", "Separando la guitarra y convirtiendo a notas...", 40),
     ("generando_partitura", "Dibujando la partitura...", 75),
     ("lista", "La partitura está lista", 100),
 ]
@@ -354,8 +354,8 @@ class TestRF17Avance:
         html = ana.get(f"/estado_conversion/{cancion['token']}").html
         panel = re.search(r'<div id="panel-lista"[^>]*>', html).group(0)
         assert "hidden" not in panel
-        assert f'href="/visor/{cancion["token"]}">Abrir partitura</a>' in html
-        assert 'href="/repertorio">Ir al repertorio</a>' in html
+        assert f'href="/visor/{cancion["token"]}">Ver partitura</a>' in html
+        assert 'href="/repertorio">‹ Volver al repertorio</a>' in html
 
     def test_en_proceso_los_botones_finales_estan_ocultos(self, ana, bd):
         cancion = cancion_en_estado(bd, "convirtiendo_midi")
@@ -523,7 +523,7 @@ class TestPuntaAPunta:
         respuesta = subir(ana, titulo="Escala de Do", artista="Prueba", contenido=mp3_escala)
         assert respuesta.estado == 303
         pagina = ana.get(respuesta.ubicacion)
-        assert "La partitura está lista" in pagina.html and "Abrir partitura" in pagina.html
+        assert "La partitura está lista" in pagina.html and "Ver partitura" in pagina.html
         fila = canciones(bd)[0]
         assert fila["estado_conversion"] == "lista"
         for ruta in (fila["archivo_mp3"], fila["archivo_midi"], fila["archivo_partitura"]):

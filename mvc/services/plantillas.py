@@ -251,7 +251,6 @@ GLOBALES: dict[str, Any] = {
     "plural": plural,
     "GENEROS": catalogos.GENEROS,
     "TONOS": catalogos.TONOS,
-    "INSTRUMENTOS": catalogos.INSTRUMENTOS,
     "TIPOS_SECCION": catalogos.TIPOS_SECCION,
     "DIAS": catalogos.DIAS,
     "DIAS_CORTOS": catalogos.DIAS_CORTOS,

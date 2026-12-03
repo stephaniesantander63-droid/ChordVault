@@ -4,7 +4,10 @@
  *  - RF28 a RF35 reproductor sobre el elemento <audio> de HTML5: reproducir, pausar, adelantar y retroceder
  *                5 s, barra de progreso, porcentaje y tiempo; una línea sobre la partitura marca el compás actual.
  *                Mientras suena, todo se mueve en cada cuadro de la pantalla (requestAnimationFrame) y solo con
- *                `transform`, para que avance sin saltos ni trabas incluso en un celular modesto
+ *                `transform`, para que avance sin saltos ni trabas incluso en un celular modesto.
+ *                La línea de la partitura también se puede arrastrar con el mouse o el dedo (y tocar o hacer clic
+ *                sobre la partitura la lleva a ese punto): el audio, la barra y el tiempo la siguen
+ *  - Guitarra    las alturas del JSON son las que suenan; se escriben una octava arriba, con el «8» bajo la clave
  *  - RF36 a RF38 panel «Secciones»: crear y eliminar sin recargar la página (los tipos se escriben sobre la partitura)
  *  - RF39, RF40  transposición en la memoria del navegador (el JSON del servidor y el audio no cambian)
  *
@@ -22,6 +25,7 @@
   var MSG_RED = 'Revisa tu conexión e inténtalo de nuevo';
   var SALTO_SEGUNDOS = 5;                                                       // RF30 y RF31
   var LIMITE_TRANSPOSICION = 6;                                                 // RF39 y RF40
+  var OCTAVA_GUITARRA = 12;                                                     // semitonos entre lo que suena y lo que se escribe
   var BAJADA_CABEZAL = 14;                                                      // la línea de avance arranca debajo del número del compás (unidades del dibujo)
   var NOMBRES_NOTAS = ['c', 'c#', 'd', 'd#', 'e', 'f', 'f#', 'g', 'g#', 'a', 'a#', 'b'];   // solo sostenidos (RF39.3)
   var SVG_NS = 'http://www.w3.org/2000/svg';
@@ -75,7 +79,9 @@
     segundo: -1,
     total: -1,
     cuadro: 0,                  // id del requestAnimationFrame del bucle de reproducción (0 = detenido)
-    arrastrando: false,         // hay un dedo o el mouse sobre la barra
+    arrastrando: false,         // hay un dedo o el mouse sobre la barra o sobre la línea de la partitura
+    arrastrandoLinea: false,    // el arrastre es de la línea de la partitura (no se desplaza sola mientras tanto)
+    ultimoPuntero: '',          // «mouse», «touch» o «pen»: con qué se tocó la partitura por última vez
     objetivo: -1,               // segundo al que apunta la barra mientras se arrastra (-1 = ninguno)
     saltoPendiente: 0           // id del cuadro que moverá el audio: como máximo un salto por cuadro
   };
@@ -260,9 +266,12 @@
     estado.escala = anchoPantalla < DISENO.anchoCompactoMax ? 0.85 : 1;
     var anchoUtil = anchoPantalla / estado.escala - 2 * DISENO.margenX;
     var clave = documento.clave === 'fa' ? 'bass' : 'treble';
+    var esGuitarra = documento.instrumento === 'guitarra';
+    // La guitarra suena una octava más grave de lo que se escribe: se dibuja 12 semitonos arriba y el «8» bajo la clave
+    var desplazamiento = estado.transposicion + (esGuitarra ? OCTAVA_GUITARRA : 0);
 
     var preparados = documento.compases.map(function (compas) {
-      return prepararCompas(compas, clave, estado.transposicion);
+      return prepararCompas(compas, clave, desplazamiento);
     });
     var renglones = repartir(preparados, anchoUtil);
 
@@ -304,7 +313,7 @@
         var ancho = renglon.anchos[posicion] * renglon.factor;
         var pentagrama = new VF.Stave(x, yPentagrama, ancho);
         if (posicion === 0) {
-          pentagrama.addClef(clave);
+          if (esGuitarra) { pentagrama.addClef(clave, 'default', '8vb'); } else { pentagrama.addClef(clave); }
           if (i === 0) { pentagrama.addTimeSignature('4/4'); }
         }
         if (i === total - 1) { pentagrama.setEndBarType(VF.Barline.type.END); }
@@ -365,6 +374,9 @@
     estado.cabezal = document.createElement('div');
     estado.cabezal.className = 'cabezal';
     estado.cabezal.setAttribute('aria-hidden', 'true');
+    var asa = document.createElement('span');                // zona para agarrar la línea con el mouse o el dedo
+    asa.className = 'cabezal-asa';
+    estado.cabezal.appendChild(asa);
     lienzo.appendChild(estado.cabezal);
     var grupoSecciones = crearSVG('g', { 'class': 'capa-secciones' });
     estado.capaFondo.appendChild(grupoSecciones);
@@ -463,7 +475,7 @@
       estado.compasActual = indice;
       colocarCompas(g);
       contenedor.setAttribute('data-compas-actual', String(compas.numero));
-      asegurarVisible(g);
+      if (!estado.arrastrandoLinea) { asegurarVisible(g); }      // mientras se arrastra, la partitura no se mueve sola
     }
   }
 
@@ -655,6 +667,8 @@
   /** Al soltar la barra: el audio va exactamente al punto elegido y la interfaz vuelve a seguir al audio. */
   function soltarBarra() {
     estado.arrastrando = false;
+    estado.arrastrandoLinea = false;
+    contenedor.classList.remove('partitura-arrastrando');
     if (estado.saltoPendiente) {
       window.cancelAnimationFrame(estado.saltoPendiente);
       estado.saltoPendiente = 0;
@@ -664,6 +678,97 @@
       estado.objetivo = -1;
       audio.currentTime = destino;
     }
+  }
+
+  /* ---------------------------------------------------------------- mover la línea de la partitura */
+  /** Segundo de la canción que corresponde a un punto de la pantalla sobre la partitura (-1 si aún no hay partitura).
+   *  Busca el renglón más cercano en vertical, el compás de ese renglón que contiene el punto y la posición dentro de él. */
+  function tiempoEnPunto(clientX, clientY) {
+    var geometria = estado.geometria;
+    if (!estado.documento || !geometria.length || !lienzo) { return -1; }
+    var caja = lienzo.getBoundingClientRect();
+    var x = (clientX - caja.left) / estado.escala;
+    var y = (clientY - caja.top) / estado.escala;
+
+    var renglon = geometria[0].renglon;
+    var distanciaMenor = Infinity;
+    for (var i = 0; i < geometria.length; i += 1) {
+      var g = geometria[i];
+      var distancia = y < g.yTope ? g.yTope - y : (y > g.yFondo ? y - g.yFondo : 0);
+      if (distancia < distanciaMenor) { distanciaMenor = distancia; renglon = g.renglon; }
+      if (distancia === 0) { break; }
+    }
+    var primero = -1;
+    var ultimo = -1;
+    for (var j = 0; j < geometria.length; j += 1) {
+      if (geometria[j].renglon === renglon) {
+        if (primero < 0) { primero = j; }
+        ultimo = j;
+      }
+    }
+    var indice = ultimo;
+    for (var k = primero; k <= ultimo; k += 1) {
+      if (x < geometria[k].xFin) { indice = k; break; }
+    }
+    var destino = geometria[indice];
+    var compas = estado.documento.compases[indice];
+    var fraccion = (x - destino.xNotas) / Math.max(1, destino.xFin - destino.xNotas);
+    fraccion = Math.min(1, Math.max(0, fraccion));
+    return compas.inicio_s + fraccion * (compas.fin_s - compas.inicio_s);
+  }
+
+  /** Lleva la línea (y el audio, la barra y el tiempo) al punto de la pantalla donde está el mouse o el dedo. */
+  function moverLineaA(clientX, clientY) {
+    var total = duracion();
+    var t = tiempoEnPunto(clientX, clientY);
+    if (total <= 0 || t < 0) { return; }
+    t = Math.min(Math.max(0, t), Math.max(0, total - 0.05));
+    estado.objetivo = t;
+    actualizarInterfaz(t);                                   // la línea, la barra y el tiempo siguen al puntero al instante
+    programarSalto();                                        // el audio los alcanza como máximo una vez por cuadro
+  }
+
+  /** Si el puntero se acerca a un borde de la partitura, se desplaza para poder llegar a los compases que no se ven. */
+  function desplazarEnBordes(clientX, clientY) {
+    var caja = contenedor.getBoundingClientRect();
+    var borde = 28;
+    var paso = 18;
+    if (clientY < caja.top + borde) { contenedor.scrollTop -= paso; }
+    else if (clientY > caja.bottom - borde) { contenedor.scrollTop += paso; }
+    if (clientX < caja.left + borde) { contenedor.scrollLeft -= paso; }
+    else if (clientX > caja.right - borde) { contenedor.scrollLeft += paso; }
+  }
+
+  function empezarArrastreDeLinea(evento) {
+    estado.ultimoPuntero = evento.pointerType || '';
+    if (duracion() <= 0 || (typeof evento.button === 'number' && evento.button !== 0)) { return; }
+    var enAsa = !!(evento.target && evento.target.closest && evento.target.closest('.cabezal-asa'));
+    // Con el dedo solo se arrastra desde la perilla: tocar y deslizar en otra parte sigue desplazando la partitura
+    if (!enAsa && evento.pointerType !== 'mouse') { return; }
+    var caja = contenedor.getBoundingClientRect();
+    if (evento.clientX - caja.left >= contenedor.clientWidth || evento.clientY - caja.top >= contenedor.clientHeight) {
+      return;                                                // el clic fue en la barra de desplazamiento, no en la partitura
+    }
+    evento.preventDefault();                                 // sin seleccionar texto mientras se arrastra
+    estado.arrastrando = true;
+    estado.arrastrandoLinea = true;
+    contenedor.classList.add('partitura-arrastrando');
+    moverLineaA(evento.clientX, evento.clientY);
+  }
+
+  function iniciarArrastreDeLinea() {
+    contenedor.addEventListener('pointerdown', empezarArrastreDeLinea);
+    window.addEventListener('pointermove', function (evento) {
+      if (!estado.arrastrandoLinea) { return; }
+      desplazarEnBordes(evento.clientX, evento.clientY);
+      moverLineaA(evento.clientX, evento.clientY);
+    });
+    // Un toque con el dedo sobre la partitura lleva la línea a ese punto (con el mouse ya lo hizo el pointerdown)
+    contenedor.addEventListener('click', function (evento) {
+      if (estado.ultimoPuntero === 'mouse' || duracion() <= 0) { return; }
+      moverLineaA(evento.clientX, evento.clientY);
+      soltarBarra();
+    });
   }
 
   function iniciarReproductor() {
@@ -928,6 +1033,7 @@
   }
 
   iniciarReproductor();
+  iniciarArrastreDeLinea();
   iniciarTransposicion();
   iniciarSecciones();
   redibujarAlCambiarElAncho();

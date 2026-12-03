@@ -84,11 +84,6 @@ SECRET_KEY: str = _clave_secreta()
 COOKIE_SEGURA: bool = (os.environ.get("COOKIE_SEGURA") or "0").strip() == "1"
 SESION_SEGUNDOS: int = 8 * 60 * 60  # la sesión vence a las 8 horas de haberse iniciado
 AVISO_VERSION: str = "1.0"
-# Datos que se muestran en el Aviso de Privacidad (RF01). Cámbialos en .env antes de publicar la app.
-AVISO_RESPONSABLE: str = (os.environ.get("AVISO_RESPONSABLE") or
-                          "El equipo de desarrollo de ChordVault (proyecto escolar)").strip()
-AVISO_CONTACTO: str = (os.environ.get("AVISO_CONTACTO") or
-                       "Con el equipo de desarrollo, a través del profesor responsable del proyecto").strip()
 
 # --- Archivos (RNT05, RTT04) ---
 _almacen = Path((os.environ.get("ALMACEN_DIR") or "almacen").strip())

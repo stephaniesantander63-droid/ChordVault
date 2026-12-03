@@ -377,6 +377,25 @@ class TestPieza:
         html = ana.get(f"/ver_cancion/{pieza['token']}").html
         assert "108 BPM" in html and "Lista" in html and "Abrir partitura" in html
 
+    def test_si_sus_archivos_no_estan_en_este_equipo_se_restauran(self, ana, bd, almacen_dir, pieza):
+        """Cuando varias personas comparten la misma base de datos, la fila existe pero almacen/ está vacío."""
+        fila = por_titulo(bd, "Himno a la Alegría")
+        rutas = [fila["archivo_mp3"], fila["archivo_midi"], fila["archivo_partitura"]]
+        for r in rutas:
+            (almacen_dir / r).unlink()
+        html = ana.get(f"/visor/{pieza['token']}").html
+        assert "No pudimos mostrar la partitura" in html and 'id="visor-app"' in html     # el aviso queda oculto
+        assert all((almacen_dir / r).is_file() for r in rutas)
+        assert len(ana.get(f"/partitura/{pieza['token']}").json["compases"]) == 16
+        assert ana.get(f"/audio/{pieza['token']}").estado == 200
+
+    def test_un_mp3_propio_sin_archivo_no_se_inventa(self, ana, bd, almacen_dir):
+        """Solo se reconstruyen las piezas del catálogo: nunca una canción con el MP3 de la persona."""
+        ana.post("/cargar_ejemplos")
+        fila = por_titulo(bd, "Coraline")
+        assert ejemplos.restaurar_archivos({**fila, "estado_conversion": "lista",
+                                            "archivo_partitura": "partituras/1/x.json"}) is False
+
     def test_al_eliminarla_se_borran_sus_tres_archivos(self, ana, bd, almacen_dir, pieza):
         fila = por_titulo(bd, "Himno a la Alegría")
         rutas = [fila["archivo_mp3"], fila["archivo_midi"], fila["archivo_partitura"]]

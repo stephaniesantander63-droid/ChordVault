@@ -896,6 +896,35 @@ a.tarjeta:hover { background: var(--superficie-2); text-decoration: none; }
   will-change: transform;
 }
 
+/* Asa de la línea de avance: una franja transparente para agarrarla con el mouse o el dedo y una perilla arriba.
+   `touch-action: none` hace que el dedo arrastre la línea en vez de desplazar la partitura. */
+.cabezal-asa {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 28px;
+  margin-left: -14px;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+.cabezal-asa::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -10px;
+  width: 20px;
+  height: 20px;
+  margin-left: -10px;
+  border-radius: 50%;
+  background: var(--partitura-barra);
+  border: 2px solid var(--partitura-fondo);
+  box-sizing: border-box;
+}
+.partitura { -webkit-user-select: none; user-select: none; }
+.partitura-arrastrando, .partitura-arrastrando * { cursor: grabbing !important; }
+
 .reproductor, .transposicion {
   display: grid;
   gap: 0.5rem;

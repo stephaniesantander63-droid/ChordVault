@@ -40,7 +40,7 @@ def escribir_midi(destino: Path, notas: list[tuple[float, float, int]], bpm: int
 
 
 def crear_usuario(correo: str = "ana@correo.com") -> int:
-    fila = ModelUsuarios().insertarUsuario("Ana López", correo, "Guitarra", "hash", "1.0",
+    fila = ModelUsuarios().insertarUsuario("Ana López", correo, "hash", "1.0",
                                            "2026-11-27 10:00:00", "2026-11-27 10:00:00")
     return fila["id_usuario"]
 
@@ -144,11 +144,23 @@ class TestPartitura:
                   if not f["duracion"].endswith("r") for c in f["claves"]]
         assert claves == [partitura.clave_vexflow(a) for a in alturas]
 
-    def test_clave_de_fa_para_canciones_graves(self, almacen_dir):
+    def test_siempre_clave_de_sol_porque_es_partitura_de_guitarra(self, almacen_dir):
+        """La guitarra se lee en clave de sol (con el «8» bajo la clave): aunque las notas sean graves no hay clave de fa."""
         grave = escribir_midi(almacen_dir / "grave.mid", [(i, 1, 40 + i) for i in range(4)])
         agudo = escribir_midi(almacen_dir / "agudo.mid", [(i, 1, 64 + i) for i in range(4)])
-        assert partitura.construir(partitura.leer_notas(grave), 120, 2.0)["clave"] == "fa"
-        assert partitura.construir(partitura.leer_notas(agudo), 120, 2.0)["clave"] == "sol"
+        for midi in (grave, agudo):
+            documento = partitura.construir(partitura.leer_notas(midi), 120, 2.0)
+            assert documento["clave"] == "sol" and documento["instrumento"] == "guitarra"
+            assert partitura.documento_valido(documento)
+
+    def test_un_json_de_versiones_anteriores_sigue_siendo_valido(self, almacen_dir):
+        midi = escribir_midi(almacen_dir / "vieja.mid", [(0, 1, 40)])
+        documento = partitura.construir(partitura.leer_notas(midi), 120, 2.0)
+        del documento["instrumento"]
+        documento["clave"] = "fa"
+        assert partitura.documento_valido(documento)
+        documento["instrumento"] = "piano"
+        assert not partitura.documento_valido(documento)
 
     def test_la_percusion_del_canal_10_se_ignora(self, almacen_dir):
         import mido

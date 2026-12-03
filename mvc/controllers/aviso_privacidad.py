@@ -18,4 +18,4 @@ class AvisoPrivacidad:
         # y el formulario de registro tampoco se muestra (ver registro.py).
         if not plantillas.aviso_disponible():
             raise RuntimeError("No se encontró el texto del aviso de privacidad")
-        return render.aviso_privacidad(config.AVISO_VERSION, config.AVISO_RESPONSABLE, config.AVISO_CONTACTO)
+        return render.aviso_privacidad(config.AVISO_VERSION)

@@ -94,7 +94,7 @@ def preparar() -> None:
     archivos.asegurar_carpetas()
     conversion.SINCRONA = True
     ahora = formato.ahora_iso()
-    ModelUsuarios().insertarUsuario("Ana López", "ana@correo.com", "Guitarra", seguridad.cifrar_password("Clave1234"),
+    ModelUsuarios().insertarUsuario("Ana López", "ana@correo.com", seguridad.cifrar_password("Clave1234"),
                                     config.AVISO_VERSION, ahora, ahora)
     uid = 1
     primera = crear_cancion(uid, "Ciclo de cuatro acordes", "ChordVault", "Pop", "C", melodia(12), 100.0)

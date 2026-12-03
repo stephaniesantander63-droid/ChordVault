@@ -13,7 +13,7 @@ import web
 from mvc.models.model_lista_canciones import ModelListaCanciones
 from mvc.models.model_rutinas import ModelRutinas
 from mvc.models.model_sesiones_practica import ModelSesionesPractica
-from mvc.services import archivos, avisos, errores, seguridad, sesion
+from mvc.services import archivos, avisos, ejemplos, errores, seguridad, sesion
 from mvc.services.errores import capturar  # noqa: F401  (se reexporta para los controladores)
 from mvc.services.plantillas import parcial, render  # noqa: F401
 from mvc.services.validaciones import limpiar
@@ -131,6 +131,7 @@ def cancion_propia(token: str | None, como_json: bool = False) -> dict[str, Any]
     cancion = ModelListaCanciones().buscarCancion(id_firmado(token, como_json), usuario())
     if cancion is None:
         raise (NoEncontradoJson() if como_json else NoEncontrado())
+    ejemplos.restaurar_archivos(cancion)      # pieza de ejemplo sin sus archivos en este equipo: se vuelve a copiar
     return cancion
 
 

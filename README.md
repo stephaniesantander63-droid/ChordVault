@@ -217,7 +217,6 @@ SUPABASE_KEY=eyJhbGciOi...
 | `MAX_MB` | Tamaño máximo del MP3. | `20` |
 | `TRANSCRIPTOR` | `auto`, `ligero` o `basic_pitch` (ver [la sección 11](#11-audio-transcriptor-ligero-y-basic-pitch-opcional)). | `auto` |
 | `CARGAR_EJEMPLOS` | `1`: cada cuenta nueva empieza con el [repertorio de ejemplo](#repertorio-de-ejemplo). `0`: empieza vacía. | `1` |
-| `AVISO_RESPONSABLE`, `AVISO_CONTACTO` | Quién aparece como responsable en el Aviso de Privacidad (RF01). Cámbialos antes de publicar la app. | Texto del proyecto escolar |
 
 El archivo `.env` está en `.gitignore`: **no se sube a GitHub**. Lo que sí se sube es `.env.example`, que solo lleva marcadores.
 Si creaste `.vscode/settings.json` (paso 3.1), VS Code también lo lee en su terminal.
@@ -502,6 +501,21 @@ Convertir un MP3 en notas puede hacerse de dos maneras (variable `TRANSCRIPTOR` 
   **Si `pip` falla, no pasa nada:** con `TRANSCRIPTOR=auto` la aplicación usa Basic Pitch solo si está instalado y, si no,
   el transcriptor ligero.
 
+### Solo guitarra: separar la guitarra del resto de la canción
+
+ChordVault transcribe **únicamente guitarra**. Antes de convertir a notas, la aplicación separa la guitarra del resto del
+audio (voz, batería, ruido) y la partitura se hace solo con esa señal. Se controla con `AISLAR_GUITARRA` en `.env`:
+
+- **`auto`** (por defecto): usa Demucs si está instalado y, si no, el filtro incluido.
+- **`filtro`**: filtro propio con numpy (separa lo armónico de lo percusivo, limita la banda de la guitarra y quita el
+  ruido constante). No necesita instalar nada.
+- **`demucs`**: separación con inteligencia artificial (más limpia). Se instala aparte, es pesada y descarga un modelo la
+  primera vez: `pip install -r requirements-guitarra.txt`.
+- **`no`**: no separa (se usa la mezcla completa).
+
+Si la separación falla, la conversión **no se detiene**: sigue con la mezcla. El filtro no puede separar una voz o un
+teclado que toquen las mismas notas que la guitarra; para eso conviene Demucs.
+
 ---
 
 ## 12. Diferencias con el proyecto base del profesor
@@ -521,7 +535,7 @@ Lo que **se agregó o cambió** (conviene comentarlo con el profesor):
 4. **Un procesador de peticiones** (`mvc/services/pipeline.py`, enlazado en `app.py`) que revisa el acceso, el CSRF y agrega
    las cabeceras de seguridad.
 5. **Usuarios propios** (tabla `usuarios` con hash de contraseña) en lugar de Supabase Auth, porque los requerimientos
-   piden registrar el Aviso de Privacidad aceptado, el instrumento y el tema.
+   piden registrar el Aviso de Privacidad aceptado y el tema.
 6. **La clave del hash** (`SECRET_KEY`) está en `.env`, como sugería el profesor, y no en el código.
 7. **Dos librerías de JavaScript** (VexFlow y Chart.js), aunque la base pide «JavaScript sin librerías»: son necesarias para
    dibujar la partitura y la gráfica, y se incluyen en `static/js/vendor/` (sin CDN).
@@ -540,6 +554,8 @@ No se incluyó el archivo `LICENSE` del proyecto base: es del profesor.
 | `Activate.ps1` no se puede cargar | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` y vuelve a activar. |
 | `ModuleNotFoundError: web` (o `supabase`, `pandas`…) | No está activado el `.venv` (debe verse `(.venv)` en la terminal) o falta `pip install -r requirements.txt`. |
 | `pip install` falla con numpy o pandas | Usa Python **de 64 bits** (3.12 o superior; el proyecto usa 3.14) y actualiza pip: `python -m pip install --upgrade pip`. |
+| `pip install` dice `No matching distribution found for numpy==2.5.5` (o `more-itertools`, `pandas`…) | Tu Python es **anterior a 3.12**. Revisa con `python --version`; si sale 3.10 o 3.11, instala Python 3.12 o superior (las librerías están fijadas a versiones que ya no soportan las anteriores) y crea el entorno otra vez: `py -3.12 -m venv .venv`. Con 3.12, 3.13 y 3.14 funciona igual. **librosa y basic-pitch no se necesitan**: son opcionales (`requirements-audio.txt`). |
+| Entra a la cuenta pero sale «No pudimos mostrar la partitura» | Varias personas usan **el mismo proyecto de Supabase** (mismo `.env`): las canciones viven en la base de datos, pero los archivos (`almacen/`) están solo en la computadora donde se subieron. Las piezas de ejemplo se restauran solas al abrirlas; un MP3 propio hay que **volver a adjuntarlo** (Repertorio → la canción → Adjuntar audio). Lo más limpio es que cada integrante cree su **propio** proyecto de Supabase, ejecute `sql/chordvault.sql` y use su `.env`. El detalle técnico queda en `logs/chordvault.log` (código E401). |
 | `Faltan SUPABASE_URL y SUPABASE_KEY` | No existe `.env` en la raíz del proyecto o está mal escrito. Copia `.env.example` y llénalo. |
 | `todavía tienen los valores de ejemplo` (o, en `logs/chordvault.log`, `ConnectError: getaddrinfo failed` con códigos E102 / E104) | El `.env` sigue siendo la plantilla (`TU-PROYECTO.supabase.co`) o no hay internet. Pon tu **Project URL** y tu llave en `.env`, guarda y reinicia el servidor (**Ctrl + C** y otra vez `python app.py 8081`): el `.env` solo se lee al arrancar. |
 | `SUPABASE_KEY es una llave secreta` | Pusiste la `service_role`. Usa la **anon / publishable key**. |
