@@ -1,4 +1,6 @@
 """Catálogos fijos de la aplicación (RTT03)."""
+from mvc.services.instrumentos import INSTRUMENTOS as _INSTRUMENTOS
+from mvc.services.instrumentos import POR_OMISION as _INSTRUMENTO_POR_OMISION
 
 GENEROS: list[str] = ["Rock", "Pop", "Balada", "Jazz", "Blues", "Clásica", "Folclor", "Reguetón", "Otro"]
 
@@ -7,8 +9,9 @@ TONOS: list[str] = [
     "Cm", "C#m", "Dm", "D#m", "Em", "Fm", "F#m", "Gm", "G#m", "Am", "A#m", "Bm",
 ]
 
-# ChordVault es solo para guitarra: no hay selector de instrumento. La cuenta guarda siempre este valor.
-INSTRUMENTO: str = "Guitarra"
+# ChordVault transcribe guitarra y piano. La cuenta elige uno (usuarios.instrumento) y la conversión lo usa.
+INSTRUMENTOS: list[str] = list(_INSTRUMENTOS)
+INSTRUMENTO_POR_OMISION: str = _INSTRUMENTO_POR_OMISION
 
 TIPOS_SECCION: dict[str, str] = {
     "verso": "Verso",
@@ -33,7 +36,7 @@ ESTADOS_CONVERSION: tuple[str, ...] = ("pendiente", "convirtiendo_midi", "genera
 # RF17: etapa y porcentaje que se muestran para cada estado
 AVANCE_CONVERSION: dict[str, tuple[str, int]] = {
     "pendiente": ("En cola...", 10),
-    "convirtiendo_midi": ("Separando la guitarra y convirtiendo a notas...", 40),
+    "convirtiendo_midi": ("Separando el instrumento y convirtiendo a notas...", 40),
     "generando_partitura": ("Dibujando la partitura...", 75),
     "lista": ("La partitura está lista", 100),
 }

@@ -27,7 +27,6 @@ class TestRF01AvisoPrivacidad:
             assert texto in r.html
         assert "Con nadie" in r.html
         assert "Contacto" not in r.html and "Responsable" not in r.html          # ese bloque ya no está
-        assert "instrumento" not in r.html.lower()                               # ya no se pide el instrumento
         assert ">Volver<" in r.html and 'href="/login"' in r.html
 
     def test_tambien_se_puede_leer_con_sesion(self, cliente):
@@ -53,7 +52,10 @@ class TestRF02Registro:
         for etiqueta in ("Crear cuenta", "Nombre *", "Correo electrónico *",
                          "Contraseña *", "Confirmar contraseña *", "¿Ya tienes cuenta? Inicia sesión"):
             assert etiqueta in r.html, etiqueta
-        assert "nstrumento" not in r.html and 'name="instrumento"' not in r.html     # solo hay guitarra: no se pregunta
+        assert "Instrumento *" in r.html and 'name="instrumento"' in r.html
+        opciones = re.findall(r'<option value="([^"]*)"', r.html.split('name="instrumento"')[1].split("</select>")[0])
+        assert opciones == ["", "Guitarra", "Piano"]                                 # solo guitarra y piano
+        assert '<option value="Guitarra" selected>' in r.html                        # la guitarra viene marcada
         assert 'type="password"' in r.html and 'type="email"' in r.html
         assert 'href="/login"' in r.html
 
@@ -70,11 +72,17 @@ class TestRF02Registro:
         # el aviso aparece en /login
         assert aviso(cliente.get("/login").html) == "Cuenta creada correctamente. Ahora puedes iniciar sesión"
 
-    def test_el_instrumento_es_siempre_guitarra(self, cliente, bd):
-        """No hay selector: aunque alguien mande otro valor a mano, la cuenta guarda «Guitarra»."""
-        r = cliente.registrar(instrumento="Kazoo")
+    @pytest.mark.parametrize("instrumento", ["Guitarra", "Piano"])
+    def test_el_instrumento_elegido_se_guarda(self, cliente, bd, instrumento):
+        r = cliente.registrar(instrumento=instrumento)
         assert r.estado == 303
-        assert usuarios(bd)[0]["instrumento"] == "Guitarra"
+        assert usuarios(bd)[0]["instrumento"] == instrumento
+
+    @pytest.mark.parametrize("instrumento", ["", "Kazoo", "piano", "Violín"])
+    def test_otro_instrumento_no_crea_la_cuenta(self, cliente, bd, instrumento):
+        r = cliente.registrar(instrumento=instrumento)
+        assert error_de(r.html, "instrumento") == "Elige el instrumento que vas a transcribir"
+        assert usuarios(bd) == []
 
     @pytest.mark.parametrize("nombre", ["", "   ", "A", "x" * 61])
     def test_nombre_invalido(self, cliente, bd, nombre):
@@ -130,7 +138,7 @@ class TestRF03AceptarAviso:
         assert 'href="/aviso_privacidad" target="_blank"' in r.html
 
     def test_sin_marcar_no_crea_la_cuenta(self, cliente, bd):
-        r = cliente.post("/registro", {"nombre": "Ana", "correo": "ana@correo.com", "instrumento": "",
+        r = cliente.post("/registro", {"nombre": "Ana", "correo": "ana@correo.com", "instrumento": "Guitarra",
                                        "password": "Clave1234", "confirmar": "Clave1234"})
         assert error_de(r.html, "aviso") == "Debes aceptar el Aviso de Privacidad para crear tu cuenta"
         assert usuarios(bd) == []
@@ -221,11 +229,11 @@ class TestRF06MiCuenta:
         cliente.entrar(nombre="Ana López", correo="ana@correo.com")
         r = cliente.get("/mi_cuenta")
         assert r.estado == 200
-        orden = ["Nombre", "Correo electrónico", "Aviso de Privacidad", "Miembro desde"]
+        orden = ["Nombre", "Correo electrónico", "Instrumento", "Aviso de Privacidad", "Miembro desde"]
         posiciones = [r.html.index(f"<dt>{t}</dt>") for t in orden]
         assert posiciones == sorted(posiciones)
         assert "Ana López" in r.html and "ana@correo.com" in r.html
-        assert "nstrumento" not in r.html                                # solo hay guitarra: no se muestra
+        assert "<dd>Guitarra</dd>" in r.html                             # el instrumento de la cuenta
         assert re.search(r"Aceptado el \d{2}/\d{2}/\d{4} a las \d{2}:\d{2} \(versión 1\.0\)", r.html)
         for boton in ("Editar mis datos", "Cambiar contraseña", "Eliminar mi cuenta"):
             assert boton in r.html
@@ -255,31 +263,45 @@ class TestRF07EditarCuenta:
         cliente.entrar(nombre="Ana López")
         r = cliente.get("/editar_cuenta")
         assert "Editar mis datos" in r.html and 'value="Ana López"' in r.html
-        assert 'value="ana@correo.com"' in r.html and "nstrumento" not in r.html
+        assert 'value="ana@correo.com"' in r.html and "Instrumento *" in r.html
+        assert '<option value="Guitarra" selected>' in r.html                        # muestra el instrumento de la cuenta
         assert "Guardar cambios" in r.html and 'href="/mi_cuenta">Cancelar<' in r.html
 
     def test_flujo_principal(self, cliente, bd):
         cliente.entrar()
-        r = cliente.post("/editar_cuenta", {"nombre": " Ana María ", "correo": "NUEVO@correo.com", "instrumento": "Voz"})   # el instrumento se ignora
+        r = cliente.post("/editar_cuenta", {"nombre": " Ana María ", "correo": "NUEVO@correo.com", "instrumento": "Piano"})
         assert r.estado == 303 and r.ubicacion == "/mi_cuenta"
         assert aviso(cliente.get("/mi_cuenta").html) == "Datos actualizados correctamente"
         fila = usuarios(bd)[0]
-        assert (fila["nombre"], fila["correo"], fila["instrumento"]) == ("Ana María", "nuevo@correo.com", "Guitarra")
+        assert (fila["nombre"], fila["correo"], fila["instrumento"]) == ("Ana María", "nuevo@correo.com", "Piano")
+        assert '<option value="Piano" selected>' in cliente.get("/editar_cuenta").html
+        assert "<dd>Piano</dd>" in cliente.get("/mi_cuenta").html
+
+    def test_instrumento_invalido(self, cliente, bd):
+        cliente.entrar()
+        r = cliente.post("/editar_cuenta", {"nombre": "Ana", "correo": "ana@correo.com", "instrumento": "Kazoo"})
+        assert error_de(r.html, "instrumento") == "Elige el instrumento que vas a transcribir"
+        assert usuarios(bd)[0]["instrumento"] == "Guitarra"                          # no cambia nada
+
+    def test_una_cuenta_de_otra_version_se_muestra_como_guitarra(self, cliente, bd):
+        cliente.entrar()
+        bd.filas("usuarios")[0]["instrumento"] = "Ukulele"
+        assert '<option value="Guitarra" selected>' in cliente.get("/editar_cuenta").html
 
     def test_puede_conservar_su_propio_correo(self, cliente):
         cliente.entrar()
-        r = cliente.post("/editar_cuenta", {"nombre": "Ana", "correo": "ana@correo.com", "instrumento": ""})
+        r = cliente.post("/editar_cuenta", {"nombre": "Ana", "correo": "ana@correo.com", "instrumento": "Guitarra"})
         assert r.estado == 303
 
     def test_nombre_invalido(self, cliente, bd):
         cliente.entrar()
-        r = cliente.post("/editar_cuenta", {"nombre": "A", "correo": "ana@correo.com", "instrumento": ""})
+        r = cliente.post("/editar_cuenta", {"nombre": "A", "correo": "ana@correo.com", "instrumento": "Guitarra"})
         assert error_de(r.html, "nombre") == "El nombre debe tener entre 2 y 60 caracteres"
         assert usuarios(bd)[0]["nombre"] == "Ana López"
 
     def test_correo_invalido(self, cliente):
         cliente.entrar()
-        r = cliente.post("/editar_cuenta", {"nombre": "Ana", "correo": "mal", "instrumento": ""})
+        r = cliente.post("/editar_cuenta", {"nombre": "Ana", "correo": "mal", "instrumento": "Guitarra"})
         assert error_de(r.html, "correo") == "Escribe un correo válido, por ejemplo nombre@correo.com"
         assert 'value="mal"' in r.html                                  # conserva lo escrito
 
@@ -287,7 +309,7 @@ class TestRF07EditarCuenta:
         from conftest import Navegador
         Navegador(app).registrar(nombre="Beto", correo="beto@correo.com")
         cliente.entrar()
-        r = cliente.post("/editar_cuenta", {"nombre": "Ana", "correo": "Beto@correo.com", "instrumento": ""})
+        r = cliente.post("/editar_cuenta", {"nombre": "Ana", "correo": "Beto@correo.com", "instrumento": "Guitarra"})
         assert error_de(r.html, "correo") == "Este correo ya está registrado"
         assert [u["correo"] for u in usuarios(bd)] == ["beto@correo.com", "ana@correo.com"]
 

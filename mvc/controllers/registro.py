@@ -4,13 +4,14 @@ import logging
 import config
 from mvc.controllers.comun import capturar, formulario, redirigir, render, texto
 from mvc.models.model_usuarios import ModelUsuarios
-from mvc.services import ejemplos, errores, formato, plantillas, seguridad, validaciones
+from mvc.services import catalogos, ejemplos, errores, formato, plantillas, seguridad, validaciones
 
 logger = logging.getLogger(__name__)
 
 MSG_CORREO_REPETIDO = "Este correo ya está registrado"
 MSG_PASSWORDS_DISTINTAS = "Las contraseñas no coinciden"
 MSG_ACEPTAR_AVISO = "Debes aceptar el Aviso de Privacidad para crear tu cuenta"
+MSG_INSTRUMENTO = "Elige el instrumento que vas a transcribir"
 
 
 def _pantalla(valores: dict, errores_campo: dict):
@@ -40,18 +41,21 @@ class Registro:
         form = formulario()
         nombre = texto(form, "nombre")
         correo = texto(form, "correo").lower()          # RF02 paso 4: el correo se guarda en minúsculas
+        instrumento = texto(form, "instrumento")
         password = form.get("password") or ""             # las contraseñas NO se recortan
         confirmar = form.get("confirmar") or ""
         # RF03.2: si el campo de la casilla no llega, se trata como casilla sin marcar
         acepta = form.get("aviso") == "1"
 
-        valores = {"nombre": nombre, "correo": correo, "aviso": acepta}
+        valores = {"nombre": nombre, "correo": correo, "instrumento": instrumento, "aviso": acepta}
         err: dict[str, str] = {}
 
         if mensaje := validaciones.error_nombre(nombre):
             err["nombre"] = mensaje
         if mensaje := validaciones.error_correo(correo):
             err["correo"] = mensaje
+        if instrumento not in catalogos.INSTRUMENTOS:
+            err["instrumento"] = MSG_INSTRUMENTO
         if mensaje := validaciones.error_password(password):
             err["password"] = mensaje
         if confirmar != password:
@@ -70,7 +74,7 @@ class Registro:
         ahora = formato.ahora_iso()
         try:
             nuevo = modelo.insertarUsuario(nombre, correo, seguridad.cifrar_password(password),
-                                           config.AVISO_VERSION, ahora, ahora)
+                                           config.AVISO_VERSION, ahora, ahora, instrumento)
         except Exception as error:  # noqa: BLE001
             # Dos registros simultáneos con el mismo correo: la restricción UNIQUE de la base responde
             if "23505" in str(error) or "duplicate key" in str(error).lower():

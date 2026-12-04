@@ -1,7 +1,8 @@
 """Audio MP3 -> archivo MIDI (RF15, RTT05).
 
-ChordVault es solo para guitarra: antes de transcribir se aísla la guitarra del resto de la canción
-(ver aislar_guitarra.py) y solo se anotan notas dentro del registro de la guitarra, de mi 2 a mi 6.
+ChordVault transcribe guitarra y piano (ver instrumentos.py): antes de transcribir se aísla el instrumento de la
+cuenta del resto de la canción (ver aislar_instrumento.py) y solo se anotan notas dentro de su registro
+(guitarra: de mi 2 a mi 6; piano: de do 2 a do 7).
 
 Hay dos caminos para transcribir:
 
@@ -18,10 +19,12 @@ import math
 import os
 import tempfile
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from mvc.services import aislar_guitarra
+from mvc.services import aislar_instrumento
+from mvc.services.instrumentos import GUITARRA, Perfil
 
 logger = logging.getLogger(__name__)
 
@@ -33,9 +36,6 @@ MSG_PARTITURA = "No pudimos generar la partitura"
 
 FRECUENCIA_ANALISIS = 22050          # RTT05.1: sr=22050
 TEMPO_POR_OMISION = 120
-PROGRAMA_GUITARRA = 25               # General MIDI: guitarra acústica de cuerdas de acero
-FRECUENCIA_MINIMA_GUITARRA = 75.0    # Hz (mi 2 = 82 Hz)
-FRECUENCIA_MAXIMA_GUITARRA = 1400.0  # Hz (mi 6 = 1319 Hz)
 
 
 class ErrorConversion(Exception):
@@ -53,8 +53,9 @@ class Audio:
     frecuencia: int          # muestras por segundo
     duracion: float          # segundos
     tempo_bpm: int           # tempo estimado
-    guitarra: Any = None     # solo la guitarra (lo que se transcribe); None = no se aisló nada
+    aislado: Any = None      # solo el instrumento (lo que se transcribe); None = no se aisló nada
     aislado_con: str = "ninguno"      # «demucs», «filtro» o «ninguno»
+    perfil: Perfil = GUITARRA         # instrumento que se transcribe
 
 
 # --------------------------------------------------------------------------- decodificación
@@ -94,8 +95,8 @@ def _reducir(muestras: Any, frecuencia: int) -> tuple[Any, int]:
     return reducida, frecuencia // d
 
 
-def cargar_audio(ruta: Path) -> Audio:
-    """RF15.2: decodifica el MP3, calcula su duración y estima el tempo.
+def cargar_audio(ruta: Path, perfil: Perfil = GUITARRA) -> Audio:
+    """RF15.2: decodifica el MP3, calcula su duración, estima el tempo y separa el instrumento de la cuenta.
 
     Si no se puede decodificar, la conversión falla con «No pudimos leer el archivo de audio».
     """
@@ -106,14 +107,14 @@ def cargar_audio(ruta: Path) -> Audio:
         duracion = len(muestras) / float(frecuencia)
         reducidas, frecuencia_reducida = _reducir(muestras, frecuencia)
         tempo = estimar_tempo(reducidas, frecuencia_reducida)          # con la mezcla completa: la batería marca el pulso
-        guitarra, aislado_con = aislar_guitarra.aislar(ruta, reducidas, frecuencia_reducida)
+        aislado, aislado_con = aislar_instrumento.aislar(ruta, reducidas, frecuencia_reducida, perfil)
     except ErrorConversion:
         raise
     except Exception as error:  # noqa: BLE001
         logger.error("No se pudo decodificar el audio: %s: %s", type(error).__name__, error)
         raise ErrorConversion(MSG_LEER) from error
     return Audio(muestras=reducidas, frecuencia=frecuencia_reducida, duracion=duracion, tempo_bpm=tempo,
-                 guitarra=guitarra, aislado_con=aislado_con)
+                 aislado=aislado, aislado_con=aislado_con, perfil=perfil)
 
 
 # --------------------------------------------------------------------------- tempo
@@ -169,23 +170,21 @@ def estimar_tempo(muestras: Any, frecuencia: int) -> int:
 N_FFT = 4096                  # ventana de análisis (186 ms a 22 kHz)
 RELLENO_FFT = 8192            # la FFT se calcula con ceros extra para ubicar mejor los picos
 SALTO = 512                   # un cuadro cada ~23 ms
-NOTA_MINIMA = 40              # E2 (82 Hz): la cuerda más grave de la guitarra
-NOTA_MAXIMA = 88              # E6 (1319 Hz): el traste 24 de la cuerda más aguda
 PESOS_ARMONICOS = (1.0, 0.85, 0.65, 0.45)
-MAX_VOCES = 6                 # notas simultáneas por cuadro: las seis cuerdas de la guitarra
 CUADROS_MINIMOS = 3           # una nota dura al menos ~70 ms
 
 
-def _matrices_armonicos(frecuencia: int) -> tuple[Any, Any]:
+@lru_cache(maxsize=8)
+def _matrices_armonicos(frecuencia: int, nota_minima: int, nota_maxima: int) -> tuple[Any, Any]:
     """Matrices (bins x notas): `total` suma los 4 primeros armónicos de cada nota candidata y
     `fundamental` solo el primero (para comprobar que la nota realmente suena y no es un «fantasma»)."""
     import numpy as np
     bins = RELLENO_FFT // 2 + 1
-    notas = NOTA_MAXIMA - NOTA_MINIMA + 1
+    notas = nota_maxima - nota_minima + 1
     total = np.zeros((bins, notas), dtype=np.float32)
     fundamental = np.zeros((bins, notas), dtype=np.float32)
     hertz_por_bin = frecuencia / RELLENO_FFT
-    for columna, nota in enumerate(range(NOTA_MINIMA, NOTA_MAXIMA + 1)):
+    for columna, nota in enumerate(range(nota_minima, nota_maxima + 1)):
         f0 = 440.0 * 2.0 ** ((nota - 69) / 12.0)
         for numero, peso in enumerate(PESOS_ARMONICOS, start=1):
             frecuencia_armonico = numero * f0
@@ -217,14 +216,14 @@ def _solo_picos(magnitud: Any) -> Any:
     return np.maximum(magnitud - base[:, :magnitud.shape[1]], 0.0)
 
 
-def _calcular_saliencia(muestras: Any, frecuencia: int) -> tuple[Any, Any, Any]:
+def _calcular_saliencia(muestras: Any, frecuencia: int, perfil: Perfil = GUITARRA) -> tuple[Any, Any, Any]:
     """Regresa (saliencia[cuadros, notas], magnitud del fundamental[cuadros, notas], energía[cuadros])."""
     import numpy as np
     if len(muestras) < N_FFT:
         muestras = np.pad(muestras, (0, N_FFT - len(muestras)))
     ventanas = np.lib.stride_tricks.sliding_window_view(muestras, N_FFT)[::SALTO]
     ventana = np.hanning(N_FFT).astype(np.float32)
-    total, fundamental = _matrices_armonicos(frecuencia)
+    total, fundamental = _matrices_armonicos(frecuencia, perfil.nota_minima, perfil.nota_maxima)
     saliencia = np.zeros((len(ventanas), total.shape[1]), dtype=np.float32)
     magnitud_f0 = np.zeros_like(saliencia)
     energia = np.zeros(len(ventanas), dtype=np.float32)
@@ -243,7 +242,7 @@ CAIDA_ARMONICOS = {12: 0.7, 19: 0.5, 24: 0.35, 28: 0.25}
 MINIMO_FUNDAMENTAL = 0.2              # el fundamental debe tener al menos 20 % del promedio de sus armónicos
 
 
-def _seleccionar_voces(saliencia: Any, magnitud_f0: Any, energia: Any) -> tuple[Any, Any]:
+def _seleccionar_voces(saliencia: Any, magnitud_f0: Any, energia: Any, max_voces: int) -> tuple[Any, Any]:
     """Elige, cuadro por cuadro, las notas que suenan. Regresa (rollo booleano, rollo de saliencia)."""
     import numpy as np
     cuadros, notas = saliencia.shape
@@ -281,7 +280,7 @@ def _seleccionar_voces(saliencia: Any, magnitud_f0: Any, energia: Any) -> tuple[
             if fantasma:
                 continue
             aceptadas.append(int(indice))
-            if len(aceptadas) >= MAX_VOCES:
+            if len(aceptadas) >= max_voces:
                 break
         for indice in aceptadas:
             rollo[cuadro, indice] = True
@@ -297,7 +296,7 @@ def _suavizar(rollo: Any) -> Any:
     return suma >= 3
 
 
-def _extraer_notas(rollo: Any, fuerza: Any, frecuencia: int) -> list[tuple[float, float, int, int]]:
+def _extraer_notas(rollo: Any, fuerza: Any, frecuencia: int, nota_minima: int) -> list[tuple[float, float, int, int]]:
     """Convierte el rollo en notas (inicio_s, fin_s, altura MIDI, velocidad)."""
     import numpy as np
     cuadros, columnas = rollo.shape
@@ -328,7 +327,7 @@ def _extraer_notas(rollo: Any, fuerza: Any, frecuencia: int) -> list[tuple[float
                     continue
                 promedio = float(fuerza[sub_inicio:sub_final, columna].mean())
                 velocidad = int(min(120, max(35, 35 + 85 * math.sqrt(promedio / maximo))))
-                notas.append((tiempo(sub_inicio), tiempo(sub_final), NOTA_MINIMA + columna, velocidad))
+                notas.append((tiempo(sub_inicio), tiempo(sub_final), nota_minima + columna, velocidad))
     notas.sort(key=lambda n: (n[0], n[2]))
     return notas
 
@@ -362,16 +361,18 @@ def _partir_en_ataques(curva: Any, inicio: int, final: int) -> list[tuple[int, i
 
 def transcribir_ligero(audio: Audio) -> list[tuple[float, float, int, int]]:
     """Notas (inicio_s, fin_s, altura MIDI, velocidad) del audio con el transcriptor ligero."""
-    solo_guitarra = audio.guitarra if audio.guitarra is not None else audio.muestras
-    saliencia, magnitud_f0, energia = _calcular_saliencia(solo_guitarra, audio.frecuencia)
-    rollo, fuerza = _seleccionar_voces(saliencia, magnitud_f0, energia)
+    perfil = audio.perfil
+    solo_instrumento = audio.aislado if audio.aislado is not None else audio.muestras
+    saliencia, magnitud_f0, energia = _calcular_saliencia(solo_instrumento, audio.frecuencia, perfil)
+    rollo, fuerza = _seleccionar_voces(saliencia, magnitud_f0, energia, perfil.max_voces)
     rollo = _suavizar(rollo)
     fuerza = fuerza * rollo
-    return _extraer_notas(rollo, fuerza, audio.frecuencia)
+    return _extraer_notas(rollo, fuerza, audio.frecuencia, perfil.nota_minima)
 
 
 # --------------------------------------------------------------------------- MIDI
-def escribir_midi(notas: list[tuple[float, float, int, int]], tempo_bpm: int, destino: Path) -> None:
+def escribir_midi(notas: list[tuple[float, float, int, int]], tempo_bpm: int, destino: Path,
+                  perfil: Perfil = GUITARRA) -> None:
     """Guarda las notas en un archivo MIDI (formato 1: una pista de tempo y una de notas)."""
     import mido
 
@@ -392,8 +393,8 @@ def escribir_midi(notas: list[tuple[float, float, int, int]], tempo_bpm: int, de
         eventos.append((t1, 0, nota, 0))                  # el fin va antes que un inicio en el mismo tick
     eventos.sort()
     pista = mido.MidiTrack()
-    pista.append(mido.MetaMessage("track_name", name="Guitarra", time=0))
-    pista.append(mido.Message("program_change", program=PROGRAMA_GUITARRA, time=0))
+    pista.append(mido.MetaMessage("track_name", name=perfil.pista, time=0))
+    pista.append(mido.Message("program_change", program=perfil.programa, time=0))
     anterior = 0
     for tick, _orden, nota, velocidad in eventos:
         pista.append(mido.Message("note_on", note=int(nota), velocity=int(velocidad), time=tick - anterior))
@@ -433,25 +434,26 @@ def nombre_transcriptor() -> str:
 def transcribir(audio: Audio, ruta_mp3: Path, destino_midi: Path) -> str:
     """RF15.3: transcribe el audio y guarda el MIDI en `destino_midi`. Regresa el transcriptor usado."""
     nombre = nombre_transcriptor()
+    perfil = audio.perfil
     if nombre == "basic_pitch":
         try:
             import soundfile as sf
             from basic_pitch.inference import predict  # type: ignore[import-not-found]
             destino_midi.parent.mkdir(parents=True, exist_ok=True)
             with tempfile.TemporaryDirectory() as carpeta:
-                # Basic Pitch recibe SOLO la guitarra ya aislada (no el MP3 completo) y solo busca notas de su registro
-                ruta_guitarra = Path(carpeta) / "guitarra.wav"
-                solo = audio.guitarra if audio.guitarra is not None else audio.muestras
-                sf.write(str(ruta_guitarra), solo, audio.frecuencia)
-                _modelo, midi, _eventos = predict(str(ruta_guitarra),
-                                                  minimum_frequency=FRECUENCIA_MINIMA_GUITARRA,
-                                                  maximum_frequency=FRECUENCIA_MAXIMA_GUITARRA)
+                # Basic Pitch recibe SOLO el instrumento ya aislado (no el MP3 completo) y solo busca notas de su registro
+                ruta_aislado = Path(carpeta) / "instrumento.wav"
+                solo = audio.aislado if audio.aislado is not None else audio.muestras
+                sf.write(str(ruta_aislado), solo, audio.frecuencia)
+                _modelo, midi, _eventos = predict(str(ruta_aislado),
+                                                  minimum_frequency=perfil.frecuencia_minima,
+                                                  maximum_frequency=perfil.frecuencia_maxima)
             for instrumento in midi.instruments:
-                instrumento.program = PROGRAMA_GUITARRA
+                instrumento.program = perfil.programa
             midi.write(str(destino_midi))
             return nombre
         except Exception as error:  # noqa: BLE001 - si Basic Pitch falla, se intenta con el ligero
             logger.error("Basic Pitch falló (%s: %s); se usa el transcriptor ligero", type(error).__name__, error)
     notas = transcribir_ligero(audio)
-    escribir_midi(notas, audio.tempo_bpm, destino_midi)
+    escribir_midi(notas, audio.tempo_bpm, destino_midi, perfil)
     return "ligero"

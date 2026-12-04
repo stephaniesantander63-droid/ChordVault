@@ -63,3 +63,25 @@ def escala_do_mayor(bpm: float = 100.0) -> tuple[bytes, list[int]]:
 
 def silencio(segundos: float = 3.0) -> bytes:
     return a_mp3(np.zeros(int(segundos * FRECUENCIA), dtype=np.float32))
+
+
+def escribir_midi(destino, notas: list[tuple[float, float, int]], bpm: int = 120):
+    """Crea un MIDI con notas (inicio_en_pulsos, duracion_en_pulsos, altura) y regresa su ruta."""
+    import mido
+    archivo = mido.MidiFile(ticks_per_beat=480)
+    pista = mido.MidiTrack()
+    archivo.tracks.append(pista)
+    pista.append(mido.MetaMessage("set_tempo", tempo=mido.bpm2tempo(bpm), time=0))
+    eventos = []
+    for inicio, duracion, altura in notas:
+        eventos.append((round(inicio * 480), 1, altura))
+        eventos.append((round((inicio + duracion) * 480), 0, altura))
+    eventos.sort(key=lambda e: (e[0], e[1]))              # primero los note_off de un mismo instante
+    previo = 0
+    for tick, es_inicio, altura in eventos:
+        pista.append(mido.Message("note_on" if es_inicio else "note_off", note=altura,
+                                  velocity=90 if es_inicio else 0, time=tick - previo))
+        previo = tick
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    archivo.save(str(destino))
+    return destino

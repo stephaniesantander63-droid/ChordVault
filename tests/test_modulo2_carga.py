@@ -319,7 +319,7 @@ def cancion_en_estado(bd, estado, id_usuario=None, **campos):
 
 ETAPAS = [
     ("pendiente", "En cola...", 10),
-    ("convirtiendo_midi", "Separando la guitarra y convirtiendo a notas...", 40),
+    ("convirtiendo_midi", "Separando el instrumento y convirtiendo a notas...", 40),
     ("generando_partitura", "Dibujando la partitura...", 75),
     ("lista", "La partitura está lista", 100),
 ]

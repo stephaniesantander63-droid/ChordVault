@@ -501,20 +501,30 @@ Convertir un MP3 en notas puede hacerse de dos maneras (variable `TRANSCRIPTOR` 
   **Si `pip` falla, no pasa nada:** con `TRANSCRIPTOR=auto` la aplicación usa Basic Pitch solo si está instalado y, si no,
   el transcriptor ligero.
 
-### Solo guitarra: separar la guitarra del resto de la canción
+### Guitarra y piano: separar el instrumento del resto de la canción
 
-ChordVault transcribe **únicamente guitarra**. Antes de convertir a notas, la aplicación separa la guitarra del resto del
-audio (voz, batería, ruido) y la partitura se hace solo con esa señal. Se controla con `AISLAR_GUITARRA` en `.env`:
+ChordVault transcribe **guitarra y piano**. El instrumento se elige al crear la cuenta (y se puede cambiar en
+*Mi cuenta → Editar mis datos*): las canciones que conviertas después se transcriben con ese instrumento. Las
+canciones que ya estaban convertidas conservan su partitura; para rehacerlas con otro instrumento hay que volver a
+adjuntar el audio.
+
+- **Guitarra**: un pentagrama con clave de sol (se lee una octava más arriba de lo que suena), notas de mi 2 a mi 6 y
+  hasta 6 notas a la vez.
+- **Piano**: pentagrama doble (clave de sol para la mano derecha y de fa para la izquierda; el corte está en el do
+  central), notas de do 2 a do 7 y hasta 10 notas a la vez.
+
+Antes de convertir a notas, la aplicación separa el instrumento del resto del audio (voz, batería, ruido) y la
+partitura se hace solo con esa señal. Se controla con `AISLAR_INSTRUMENTO` en `.env`:
 
 - **`auto`** (por defecto): usa Demucs si está instalado y, si no, el filtro incluido.
-- **`filtro`**: filtro propio con numpy (separa lo armónico de lo percusivo, limita la banda de la guitarra y quita el
+- **`filtro`**: filtro propio con numpy (separa lo armónico de lo percusivo, limita la banda del instrumento y quita el
   ruido constante). No necesita instalar nada.
-- **`demucs`**: separación con inteligencia artificial (más limpia). Se instala aparte, es pesada y descarga un modelo la
-  primera vez: `pip install -r requirements-guitarra.txt`.
+- **`demucs`**: separación con inteligencia artificial (más limpia; tiene pista de guitarra y de piano). Se instala
+  aparte, es pesada y descarga un modelo la primera vez: `pip install -r requirements-separacion.txt`.
 - **`no`**: no separa (se usa la mezcla completa).
 
-Si la separación falla, la conversión **no se detiene**: sigue con la mezcla. El filtro no puede separar una voz o un
-teclado que toquen las mismas notas que la guitarra; para eso conviene Demucs.
+Si la separación falla, la conversión **no se detiene**: sigue con la mezcla. El filtro no puede separar una voz u otro
+instrumento que toquen las mismas notas (una voz sobre el piano, por ejemplo); para eso conviene Demucs.
 
 ---
 
@@ -535,7 +545,7 @@ Lo que **se agregó o cambió** (conviene comentarlo con el profesor):
 4. **Un procesador de peticiones** (`mvc/services/pipeline.py`, enlazado en `app.py`) que revisa el acceso, el CSRF y agrega
    las cabeceras de seguridad.
 5. **Usuarios propios** (tabla `usuarios` con hash de contraseña) en lugar de Supabase Auth, porque los requerimientos
-   piden registrar el Aviso de Privacidad aceptado y el tema.
+   piden registrar el Aviso de Privacidad aceptado, el instrumento y el tema.
 6. **La clave del hash** (`SECRET_KEY`) está en `.env`, como sugería el profesor, y no en el código.
 7. **Dos librerías de JavaScript** (VexFlow y Chart.js), aunque la base pide «JavaScript sin librerías»: son necesarias para
    dibujar la partitura y la gráfica, y se incluyen en `static/js/vendor/` (sin CDN).

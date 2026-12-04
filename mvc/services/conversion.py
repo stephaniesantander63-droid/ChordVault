@@ -12,7 +12,8 @@ import threading
 
 import config
 from mvc.models.model_lista_canciones import ModelListaCanciones
-from mvc.services import archivos, audio_midi, partitura
+from mvc.models.model_usuarios import ModelUsuarios
+from mvc.services import archivos, audio_midi, instrumentos, partitura
 from mvc.services.audio_midi import MSG_GENERAL, MSG_SIN_NOTAS, ErrorConversion
 
 logger = logging.getLogger(__name__)
@@ -103,19 +104,30 @@ def _sigue_existiendo(modelo: ModelListaCanciones, id_cancion: int) -> bool:
     return modelo.buscarParaConversion(id_cancion) is not None
 
 
+def _perfil_del_usuario(id_usuario: int) -> instrumentos.Perfil:
+    """Instrumento de la cuenta dueña de la canción. Si no se puede consultar se transcribe como guitarra."""
+    try:
+        return instrumentos.perfil_de(ModelUsuarios().instrumentoDe(id_usuario))
+    except Exception as error:  # noqa: BLE001 - la conversión no debe fallar por esto
+        logger.error("No se pudo consultar el instrumento del usuario %s: %s: %s",
+                     id_usuario, type(error).__name__, error)
+        return instrumentos.GUITARRA
+
+
 def _convertir(modelo: ModelListaCanciones, id_cancion: int) -> None:
     cancion = modelo.buscarParaConversion(id_cancion)
     if cancion is None or cancion["estado_conversion"] in ("lista", "error", "sin_audio"):
         return
     id_usuario = cancion["id_usuario"]
+    perfil = _perfil_del_usuario(id_usuario)                  # guitarra o piano, según la cuenta
     ruta_midi = archivos.ruta_relativa_midi(id_usuario, id_cancion)
     try:
         # RF15.1: etapa «convirtiendo_midi»
         modelo.actualizarEstado(id_cancion, "convirtiendo_midi")
 
-        # RF15.2: decodificar el MP3, duración y tempo
+        # RF15.2: decodificar el MP3, duración y tempo; se separa el instrumento (guitarra o piano) del resto
         ruta_mp3 = archivos.ruta_segura(cancion["archivo_mp3"])
-        audio = audio_midi.cargar_audio(ruta_mp3)
+        audio = audio_midi.cargar_audio(ruta_mp3, perfil)
         modelo.actualizarEstado(id_cancion, "convirtiendo_midi",
                                 duracion_segundos=int(round(audio.duracion)), tempo_bpm=int(audio.tempo_bpm))
 
@@ -132,7 +144,8 @@ def _convertir(modelo: ModelListaCanciones, id_cancion: int) -> None:
         modelo.actualizarEstado(id_cancion, "generando_partitura", archivo_midi=ruta_midi)
 
         # RF16.2 a RF16.6: MIDI -> JSON de VexFlow
-        ruta_json, _compases = partitura.generar(id_usuario, id_cancion, destino_midi, audio.tempo_bpm, audio.duracion)
+        ruta_json, _compases = partitura.generar(id_usuario, id_cancion, destino_midi, audio.tempo_bpm,
+                                                 audio.duracion, perfil)
         if not _sigue_existiendo(modelo, id_cancion):
             archivos.borrar_archivo(ruta_midi)
             archivos.borrar_archivo(ruta_json)

@@ -1,21 +1,22 @@
-"""Aislar la guitarra del resto de la canción, antes de transcribirla (RF15).
+"""Aislar el instrumento (guitarra o piano) del resto de la canción, antes de transcribirlo (RF15).
 
-ChordVault es solo para guitarra: la partitura debe salir de lo que toca la guitarra y no de la batería, el
-bajo, la voz o el ruido de fondo. Hay tres caminos, y la variable AISLAR_GUITARRA de .env elige cuál:
+La partitura debe salir de lo que toca el instrumento y no de la batería, el bajo, la voz o el ruido de fondo.
+Hay tres caminos, y la variable AISLAR_INSTRUMENTO de .env elige cuál:
 
   * «filtro»: siempre disponible (solo numpy). Es un filtro de audio que deja pasar los sonidos sostenidos y
-    tonales y la banda de frecuencias de la guitarra, y quita lo demás:
+    tonales y la banda de frecuencias del instrumento, y quita lo demás:
         1. separación armónica/percusiva: los golpes de batería, los platillos y los chasquidos son
            «verticales» en el espectrograma (todas las frecuencias a la vez) y las cuerdas son «horizontales»
            (una frecuencia que dura); un filtro de mediana en cada dirección los reparte;
-        2. recorte de banda: de 70 Hz a 5 kHz (la nota más grave de una guitarra, mi 2, es de 82 Hz; sus
-           armónicos útiles llegan a unos 5 kHz). Se va el retumbo del bajo y el siseo agudo;
+        2. recorte de banda según el instrumento (guitarra: 70 Hz a 5 kHz; piano: 55 Hz a 5 kHz). Se va el
+           retumbo del bajo y el siseo agudo;
         3. resta del ruido de fondo constante (zumbido, siseo de la grabación).
-    No puede separar un instrumento que toca las mismas notas que la guitarra (por ejemplo una voz o un
-    teclado): para eso existe el siguiente camino.
-  * «demucs»: usa la red neuronal Demucs (modelo htdemucs_6s, que trae una pista «guitar» propia). Separa de
-    verdad la guitarra de la voz, el bajo, la batería y el piano. Es opcional porque necesita instalar PyTorch
-    (pip install -r requirements-guitarra.txt) y tarda más (varios minutos por canción en una computadora sin GPU).
+    No puede separar otro instrumento o una voz que toquen las mismas notas (por ejemplo una voz sobre el piano,
+    o un piano junto a la guitarra): para eso existe el siguiente camino.
+  * «demucs»: usa la red neuronal Demucs (modelo htdemucs_6s, que trae una pista «guitar» y una «piano» propias).
+    Separa de verdad el instrumento de la voz, el bajo, la batería y los demás. Es opcional porque necesita
+    instalar PyTorch (pip install -r requirements-separacion.txt) y tarda más (varios minutos por canción en una
+    computadora sin GPU).
   * «auto» (por omisión): Demucs si está instalado y, si no, el filtro.
   * «no»: no se aísla nada (el audio completo se transcribe como antes).
 
@@ -27,13 +28,13 @@ import threading
 from pathlib import Path
 from typing import Any
 
+from mvc.services.instrumentos import GUITARRA, Perfil
+
 logger = logging.getLogger(__name__)
 
 N_FFT = 2048
 SALTO = N_FFT // 4
-BANDA_MIN_HZ = 70.0              # la nota más grave de la guitarra es mi 2 (82 Hz)
-BANDA_MAX_HZ = 5000.0            # los armónicos que aportan algo a la altura de las notas
-RAMPA_MIN_HZ = 20.0              # de BANDA_MIN_HZ - RAMPA a BANDA_MIN_HZ el filtro sube poco a poco
+RAMPA_MIN_HZ = 20.0              # de la frecuencia mínima menos esto hasta la mínima, el filtro sube poco a poco
 ANCHO_MEDIANA = 17               # en cuadros (tiempo) y en bins (frecuencia): ~0,4 s y ~370 Hz a 22 kHz
 RUIDO_PERCENTIL = 15             # el piso de ruido de cada frecuencia es el nivel que casi siempre se supera
 RUIDO_FACTOR = 1.2
@@ -46,8 +47,8 @@ _modelo_demucs: Any = None
 
 
 def metodo_pedido() -> str:
-    """Lo que pide AISLAR_GUITARRA en .env (auto, filtro, demucs o no). Cualquier otro valor es «auto»."""
-    valor = (os.environ.get("AISLAR_GUITARRA") or "auto").strip().lower()
+    """Lo que pide AISLAR_INSTRUMENTO en .env: auto, filtro, demucs o no. Cualquier otro valor es «auto»."""
+    valor = (os.environ.get("AISLAR_INSTRUMENTO") or "auto").strip().lower()
     return valor if valor in METODOS else "auto"
 
 
@@ -111,16 +112,17 @@ def _mediana_deslizante(matriz: Any, ancho: int, eje: int) -> Any:
     return salida
 
 
-def aislar_con_filtro(muestras: Any, frecuencia: int) -> Any:
-    """Deja solo lo sostenido y tonal dentro de la banda de la guitarra. Regresa una señal del mismo largo."""
+def aislar_con_filtro(muestras: Any, frecuencia: int, perfil: Perfil = GUITARRA) -> Any:
+    """Deja solo lo sostenido y tonal dentro de la banda del instrumento. Regresa una señal del mismo largo."""
     import numpy as np
     muestras = np.asarray(muestras, dtype=np.float32)
     if len(muestras) < N_FFT:
         return muestras
     espectro = _stft(muestras)
     hertz_por_bin = frecuencia / N_FFT
-    bin_min = max(1, int(round((BANDA_MIN_HZ - RAMPA_MIN_HZ) / hertz_por_bin)))
-    bin_max = min(espectro.shape[1], int(BANDA_MAX_HZ / hertz_por_bin) + 1)
+    banda_min, banda_max = perfil.banda_minima_hz, perfil.banda_maxima_hz
+    bin_min = max(1, int(round((banda_min - RAMPA_MIN_HZ) / hertz_por_bin)))
+    bin_max = min(espectro.shape[1], int(banda_max / hertz_por_bin) + 1)
     banda = espectro[:, bin_min:bin_max]
     magnitud = np.abs(banda)
 
@@ -131,7 +133,7 @@ def aislar_con_filtro(muestras: Any, frecuencia: int) -> Any:
 
     # 2. Rampa de subida cerca de la frecuencia mínima (evita un corte seco)
     bins_banda = np.arange(bin_min, bin_max) * hertz_por_bin
-    rampa = np.clip((bins_banda - (BANDA_MIN_HZ - RAMPA_MIN_HZ)) / RAMPA_MIN_HZ, 0.0, 1.0).astype(np.float32)
+    rampa = np.clip((bins_banda - (banda_min - RAMPA_MIN_HZ)) / RAMPA_MIN_HZ, 0.0, 1.0).astype(np.float32)
     mascara = mascara * rampa[None, :]
 
     # 3. Ruido de fondo constante (siseo, zumbido): resta espectral suave
@@ -162,8 +164,9 @@ def _cargar_modelo() -> Any:
         return _modelo_demucs
 
 
-def aislar_con_demucs(ruta_audio: Path, frecuencia_salida: int) -> Any:
-    """Pista «guitar» de Demucs (htdemucs_6s), en mono y a `frecuencia_salida`. Necesita demucs y torch."""
+def aislar_con_demucs(ruta_audio: Path, frecuencia_salida: int, perfil: Perfil = GUITARRA) -> Any:
+    """Pista del instrumento («guitar» o «piano») de Demucs (htdemucs_6s), en mono y a `frecuencia_salida`.
+    Necesita demucs y torch."""
     import numpy as np
     import soundfile as sf
     import torch  # type: ignore[import-not-found]
@@ -182,17 +185,17 @@ def aislar_con_demucs(ruta_audio: Path, frecuencia_salida: int) -> Any:
     mezcla = (mezcla - referencia.mean()) / (referencia.std() + 1e-8)     # igual que `demucs.separate`
     with torch.no_grad():
         fuentes = apply_model(modelo, mezcla[None], device="cpu", split=True, overlap=0.25, progress=False)[0]
-    guitarra = fuentes[modelo.sources.index("guitar")]
-    guitarra = guitarra * (referencia.std() + 1e-8) + referencia.mean()
-    mono = guitarra.mean(0, keepdim=True)
+    pista = fuentes[modelo.sources.index(perfil.pista_demucs)]
+    pista = pista * (referencia.std() + 1e-8) + referencia.mean()
+    mono = pista.mean(0, keepdim=True)
     if modelo.samplerate != frecuencia_salida:
         mono = funciones.resample(mono, modelo.samplerate, frecuencia_salida)
     return mono[0].numpy().astype(np.float32)
 
 
 # --------------------------------------------------------------------------- punto de entrada
-def aislar(ruta_audio: Path, muestras: Any, frecuencia: int) -> tuple[Any, str]:
-    """Regresa (señal de la guitarra, nombre del camino usado: «demucs», «filtro» o «ninguno»).
+def aislar(ruta_audio: Path, muestras: Any, frecuencia: int, perfil: Perfil = GUITARRA) -> tuple[Any, str]:
+    """Regresa (señal del instrumento, nombre del camino usado: «demucs», «filtro» o «ninguno»).
 
     `muestras` es el audio completo ya decodificado (mono) a `frecuencia`; la señal que regresa tiene esa misma
     frecuencia. Si el camino elegido falla se prueba el siguiente y, al final, se usa el audio sin tocar.
@@ -202,16 +205,17 @@ def aislar(ruta_audio: Path, muestras: Any, frecuencia: int) -> tuple[Any, str]:
         return muestras, "ninguno"
     if pedido in ("auto", "demucs") and demucs_disponible():
         try:
-            señal = aislar_con_demucs(ruta_audio, frecuencia)
+            señal = aislar_con_demucs(ruta_audio, frecuencia, perfil)
             if len(señal) > 0 and float(abs(señal).max()) > 0:
                 return señal, "demucs"
-            logger.warning("Demucs no encontró guitarra en el audio; se usa el filtro")
+            logger.warning("Demucs no encontró %s en el audio; se usa el filtro", perfil.nombre.lower())
         except Exception as error:  # noqa: BLE001 - la conversión sigue con el filtro
             logger.error("Demucs falló (%s: %s); se usa el filtro", type(error).__name__, error)
     elif pedido == "demucs":
-        logger.warning("AISLAR_GUITARRA=demucs pero demucs no está instalado; se usa el filtro")
+        logger.warning("AISLAR_INSTRUMENTO=demucs pero demucs no está instalado; se usa el filtro")
     try:
-        return aislar_con_filtro(muestras, frecuencia), "filtro"
+        return aislar_con_filtro(muestras, frecuencia, perfil), "filtro"
     except Exception as error:  # noqa: BLE001
-        logger.error("El filtro de guitarra falló (%s: %s); se transcribe el audio completo", type(error).__name__, error)
+        logger.error("El filtro de %s falló (%s: %s); se transcribe el audio completo",
+                     perfil.nombre.lower(), type(error).__name__, error)
         return muestras, "ninguno"

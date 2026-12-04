@@ -12,7 +12,7 @@ from urllib.parse import quote
 import web
 
 import config
-from mvc.services import avisos, catalogos, formato, seguridad, sesion
+from mvc.services import avisos, catalogos, formato, instrumentos, seguridad, sesion
 
 
 def contexto() -> web.Storage:
@@ -30,6 +30,12 @@ def contexto() -> web.Storage:
     )
     web.ctx.cv_contexto = contexto_pagina
     return contexto_pagina
+
+
+def instrumento_de(perfil: Any) -> str:
+    """Instrumento de una cuenta tal como se muestra: «Guitarra» o «Piano» (cuentas viejas: «Guitarra»)."""
+    valor = perfil.get("instrumento") if hasattr(perfil, "get") else perfil
+    return instrumentos.perfil_de(valor).nombre
 
 
 def csrf_input() -> str:
@@ -251,6 +257,8 @@ GLOBALES: dict[str, Any] = {
     "plural": plural,
     "GENEROS": catalogos.GENEROS,
     "TONOS": catalogos.TONOS,
+    "INSTRUMENTOS": catalogos.INSTRUMENTOS,
+    "instrumento_de": instrumento_de,
     "TIPOS_SECCION": catalogos.TIPOS_SECCION,
     "DIAS": catalogos.DIAS,
     "DIAS_CORTOS": catalogos.DIAS_CORTOS,

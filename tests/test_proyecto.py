@@ -76,7 +76,7 @@ web-py==0.76 websockets==15.0.1 yarl==1.25.1
 PAQUETES = {"web": "web-py", "dotenv": "python-dotenv", "supabase": "supabase", "postgrest": "postgrest",
             "werkzeug": "Werkzeug", "numpy": "numpy", "pandas": "pandas", "mido": "mido", "soundfile": "soundfile"}
 PAQUETES_OPCIONALES = {"librosa": "librosa", "basic_pitch": "basic-pitch",       # requirements-audio.txt
-                       "demucs": "demucs", "torch": "torch", "torchaudio": "torchaudio"}   # requirements-guitarra.txt
+                       "demucs": "demucs", "torch": "torch", "torchaudio": "torchaudio"}   # requirements-separacion.txt
 PAQUETES_DE_PRUEBAS = {"pytest": "pytest", "lameenc": "lameenc", "pglast": "pglast"}   # requirements-dev.txt
 MODULOS_PROPIOS = {"mvc", "config", "app", "conftest", "fake_supabase", "audio_prueba", "servidor_demo"}
 
@@ -135,7 +135,7 @@ class TestDependencias:
 
     def test_cada_libreria_que_importa_el_codigo_esta_en_requirements(self):
         fijadas = requerimientos("requirements.txt")
-        opcionales = requerimientos("requirements-audio.txt") | requerimientos("requirements-guitarra.txt")
+        opcionales = requerimientos("requirements-audio.txt") | requerimientos("requirements-separacion.txt")
         for modulo in sorted(modulos_de_terceros(codigo_de_la_aplicacion())):
             if modulo in PAQUETES_OPCIONALES:
                 assert normalizar(PAQUETES_OPCIONALES[modulo]) in opcionales, f"{modulo}: falta en requirements-audio.txt"
@@ -154,7 +154,7 @@ class TestDependencias:
     def test_requirements_dev_incluye_los_de_ejecucion(self):
         assert "-r requirements.txt" in leer("requirements-dev.txt")
         assert "-r requirements.txt" in leer("requirements-audio.txt")
-        assert "-r requirements.txt" in leer("requirements-guitarra.txt")
+        assert "-r requirements.txt" in leer("requirements-separacion.txt")
 
     def test_la_app_funciona_sin_los_paquetes_de_audio_opcionales(self):
         """librosa y basic-pitch solo se importan dentro de funciones y con try/except: sin ellos nada falla."""
@@ -187,7 +187,7 @@ class TestDependencias:
 
 # ============================================================================ variables de entorno
 VARIABLES = ["SUPABASE_URL", "SUPABASE_KEY", "SUPABASE_PUBLISHABLE_KEY", "SECRET_KEY", "COOKIE_SEGURA", "ALMACEN_DIR",
-             "MAX_MB", "TRANSCRIPTOR", "AISLAR_GUITARRA", "CARGAR_EJEMPLOS"]
+             "MAX_MB", "TRANSCRIPTOR", "AISLAR_INSTRUMENTO", "CARGAR_EJEMPLOS"]
 
 
 def ejemplo() -> dict[str, str | None]:
@@ -219,7 +219,7 @@ class TestVariablesDeEntorno:
         assert datos["ALMACEN_DIR"] == "almacen"
         assert datos["COOKIE_SEGURA"] == "0" and config.COOKIE_SEGURA is False
         assert datos["TRANSCRIPTOR"] == "auto"
-        assert datos["AISLAR_GUITARRA"] == "auto"
+        assert datos["AISLAR_INSTRUMENTO"] == "auto"
 
     def test_el_ejemplo_explica_donde_conseguir_cada_cosa(self):
         texto = leer(".env.example")
@@ -784,7 +784,7 @@ class TestEsquemaSql:
         from mvc.services import catalogos
         import config
         largo = lambda tabla, columna: esquema[tabla].columnas[columna].largo
-        assert len(catalogos.INSTRUMENTO) <= largo("usuarios", "instrumento")
+        assert max(len(i) for i in catalogos.INSTRUMENTOS) <= largo("usuarios", "instrumento")
         assert max(map(len, catalogos.GENEROS)) <= largo("lista_canciones", "genero")
         assert max(map(len, catalogos.TONOS)) <= largo("lista_canciones", "tono")
         assert max(map(len, catalogos.TIPOS_SECCION)) <= largo("secciones", "tipo")
@@ -1123,7 +1123,7 @@ class TestPantallasAccesibles:
         assert revisar(cliente.get("/ruta-que-no-existe").html) == []                  # 404
         monkeypatch.setattr(sesion, "escribir_cookie", lambda: None)
         monkeypatch.setattr("mvc.services.pipeline._revisar_tamano", explota)
-        r = cliente.post("/editar_cuenta", {"nombre": "Ana", "correo": "ana@correo.com", "instrumento": ""})
+        r = cliente.post("/editar_cuenta", {"nombre": "Ana", "correo": "ana@correo.com", "instrumento": "Guitarra"})
         assert r.estado == 500 and "Código: E999" in r.html
         assert revisar(r.html) == []                                                    # pantalla de error
 

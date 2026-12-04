@@ -8,6 +8,8 @@
  *                La línea de la partitura también se puede arrastrar con el mouse o el dedo (y tocar o hacer clic
  *                sobre la partitura la lleva a ese punto): el audio, la barra y el tiempo la siguen
  *  - Guitarra    las alturas del JSON son las que suenan; se escriben una octava arriba, con el «8» bajo la clave
+ *  - Piano       pentagrama doble: la mano derecha en clave de sol (`notas`) y la izquierda en clave de fa
+ *                (`notas_graves`), unidas por una llave; el compás, la línea de avance y las secciones abarcan los dos
  *  - RF36 a RF38 panel «Secciones»: crear y eliminar sin recargar la página (los tipos se escriben sobre la partitura)
  *  - RF39, RF40  transposición en la memoria del navegador (el JSON del servidor y el audio no cambian)
  *
@@ -33,6 +35,8 @@
   /* Medidas del dibujo (unidades del SVG). Un renglón = un pentagrama con sus compases. */
   var DISENO = {
     margenX: 10,
+    margenLlave: 14,             // espacio extra a la izquierda para la llave del piano
+    entrePentagramas: 36,        // piano: separación mínima entre la clave de sol y la de fa
     margenSuperior: 6,
     zonaTexto: 36,               // arriba de cada renglón: tipo de sección y número de compás
     separacionRenglones: 12,
@@ -118,7 +122,8 @@
   /** Estructura mínima que necesita el dibujo; el servidor ya validó lo demás. */
   function documentoUtil(documento) {
     return documento && Array.isArray(documento.compases) && documento.compases.every(function (c) {
-      return c && Array.isArray(c.notas) && typeof c.inicio_s === 'number' && typeof c.fin_s === 'number';
+      var correcto = c && Array.isArray(c.notas) && typeof c.inicio_s === 'number' && typeof c.fin_s === 'number';
+      return correcto && (documento.instrumento !== 'piano' || Array.isArray(c.notas_graves));
     });
   }
 
@@ -171,16 +176,15 @@
     });
   }
 
-  /** Notas, voz, vigas y ancho mínimo de un compás (todavía sin dibujar). */
-  function prepararCompas(compas, clave, semitonos) {
+  /** Voz de VexFlow con las notas de una mano (o de la guitarra): figuras, alteraciones y vigas. */
+  function prepararVoz(figuras, clave, semitonos) {
     var VF = window.Vex.Flow;
-    var figuras = compas.notas.length ? compas.notas : [{ claves: ['b/4'], duracion: 'wr' }];
-    var notas = figuras.map(function (figura) { return crearNota(figura, clave, semitonos); });
+    var lista = figuras.length ? figuras : [{ claves: ['b/4'], duracion: 'wr' }];
+    var notas = lista.map(function (figura) { return crearNota(figura, clave, semitonos); });
     var voz = new VF.Voice({ num_beats: 4, beat_value: 4 }).setStrict(false);
     voz.addTickables(notas);
     VF.Accidental.applyAccidentals([voz], 'C');             // sostenidos y becuadros según el compás
     var vigas = VF.Beam.generateBeams(notas);
-    var formateador = new VF.Formatter().joinVoices([voz]);
 
     // Líneas del pentagrama que tocan las notas (0 = línea de abajo, 4 = la de arriba; fuera son líneas adicionales)
     var lineaMinima = 0;
@@ -191,13 +195,30 @@
         lineaMaxima = Math.max(lineaMaxima, propiedades.line);
       });
     });
+    return { voz: voz, vigas: vigas, lineaMinima: lineaMinima, lineaMaxima: lineaMaxima };
+  }
+
+  /** Voces, vigas y ancho mínimo de un compás (todavía sin dibujar). La guitarra tiene una voz; el piano, dos
+   *  (derecha en clave de sol e izquierda en clave de fa) que se formatean juntas para que sus notas queden alineadas. */
+  function prepararCompas(compas, clave, semitonos, esPiano) {
+    var VF = window.Vex.Flow;
+    var agudos = prepararVoz(compas.notas, clave, semitonos);
+    var graves = esPiano ? prepararVoz(compas.notas_graves || [], 'bass', semitonos) : null;
+    var voces = graves ? [agudos.voz, graves.voz] : [agudos.voz];
+    var formateador = new VF.Formatter();
+    voces.forEach(function (voz) { formateador.joinVoices([voz]); });
     return {
-      voz: voz,
-      vigas: vigas,
+      voz: agudos.voz,
+      vigas: agudos.vigas,
+      vozGraves: graves ? graves.voz : null,
+      vigasGraves: graves ? graves.vigas : [],
+      voces: voces,
       formateador: formateador,
-      minimo: formateador.preCalculateMinTotalWidth([voz]),
-      lineaMinima: lineaMinima,
-      lineaMaxima: lineaMaxima
+      minimo: formateador.preCalculateMinTotalWidth(voces),
+      lineaMinima: agudos.lineaMinima,
+      lineaMaxima: agudos.lineaMaxima,
+      lineaMinimaGraves: graves ? graves.lineaMinima : 0,
+      lineaMaximaGraves: graves ? graves.lineaMaxima : 4
     };
   }
 
@@ -264,35 +285,49 @@
     var anchoPantalla = Math.max(240, Math.floor(contenedor.clientWidth));
     estado.anchoDibujado = anchoPantalla;
     estado.escala = anchoPantalla < DISENO.anchoCompactoMax ? 0.85 : 1;
-    var anchoUtil = anchoPantalla / estado.escala - 2 * DISENO.margenX;
-    var clave = documento.clave === 'fa' ? 'bass' : 'treble';
+    var esPiano = documento.instrumento === 'piano';
+    var margenIzquierdo = DISENO.margenX + (esPiano ? DISENO.margenLlave : 0);       // la llave del piano sale a la izquierda
+    var anchoUtil = anchoPantalla / estado.escala - margenIzquierdo - DISENO.margenX;
+    var clave = documento.clave === 'fa' && !esPiano ? 'bass' : 'treble';
     var esGuitarra = documento.instrumento === 'guitarra';
     // La guitarra suena una octava más grave de lo que se escribe: se dibuja 12 semitonos arriba y el «8» bajo la clave
     var desplazamiento = estado.transposicion + (esGuitarra ? OCTAVA_GUITARRA : 0);
 
     var preparados = documento.compases.map(function (compas) {
-      return prepararCompas(compas, clave, desplazamiento);
+      return prepararCompas(compas, clave, desplazamiento, esPiano);
     });
     var renglones = repartir(preparados, anchoUtil);
 
     // Un compás más ancho que la pantalla hace que el contenedor se desplace de lado (RF27.5)
     var anchoSVG = renglones.reduce(function (mayor, r) {
-      return Math.max(mayor, r.suma * r.factor + 2 * DISENO.margenX);
-    }, anchoUtil + 2 * DISENO.margenX);
+      return Math.max(mayor, r.suma * r.factor + margenIzquierdo + DISENO.margenX);
+    }, anchoUtil + margenIzquierdo + DISENO.margenX);
 
-    // Cada renglón mide lo que necesitan sus notas: las agudas y las graves llevan líneas adicionales
+    // Cada renglón mide lo que necesitan sus notas: las agudas y las graves llevan líneas adicionales.
+    // En el piano hay dos pentagramas por renglón y entre ellos cabe lo que piden las líneas adicionales de los dos.
     var arribaDelRenglon = DISENO.margenSuperior;
     renglones.forEach(function (renglon) {
       var minima = 0;
       var maxima = 4;
+      var minimaGraves = 0;
+      var maximaGraves = 4;
       renglon.indices.forEach(function (i) {
         minima = Math.min(minima, preparados[i].lineaMinima);
         maxima = Math.max(maxima, preparados[i].lineaMaxima);
+        minimaGraves = Math.min(minimaGraves, preparados[i].lineaMinimaGraves);
+        maximaGraves = Math.max(maximaGraves, preparados[i].lineaMaximaGraves);
       });
       renglon.espacioArriba = Math.max(24, (maxima - 4) * 10 + 14);
-      renglon.espacioAbajo = Math.max(24, -minima * 10 + 14);
+      if (esPiano) {
+        renglon.entre = Math.max(DISENO.entrePentagramas, (-minima * 10 + 14) + ((maximaGraves - 4) * 10 + 14));
+        renglon.espacioAbajo = Math.max(24, -minimaGraves * 10 + 14);
+      } else {
+        renglon.entre = 0;
+        renglon.espacioAbajo = Math.max(24, -minima * 10 + 14);
+      }
       renglon.y = arribaDelRenglon;
-      arribaDelRenglon += DISENO.zonaTexto + renglon.espacioArriba + 40 + renglon.espacioAbajo + DISENO.separacionRenglones;
+      var altoPentagramas = esPiano ? 40 + renglon.entre + 40 : 40;
+      arribaDelRenglon += DISENO.zonaTexto + renglon.espacioArriba + altoPentagramas + renglon.espacioAbajo + DISENO.separacionRenglones;
     });
     var altoSVG = arribaDelRenglon + DISENO.margenSuperior;
 
@@ -306,25 +341,51 @@
 
     renglones.forEach(function (renglon, numeroRenglon) {
       var yPentagrama = renglon.y + DISENO.zonaTexto + renglon.espacioArriba - 40;   // Stave: la 1.ª línea queda 40 px abajo
-      var x = DISENO.margenX;
+      var x = margenIzquierdo;
       renglon.indices.forEach(function (i, posicion) {
         var datos = documento.compases[i];
         var preparado = preparados[i];
         var ancho = renglon.anchos[posicion] * renglon.factor;
         var pentagrama = new VF.Stave(x, yPentagrama, ancho);
+        var pentagramaGrave = esPiano ? new VF.Stave(x, yPentagrama + 40 + renglon.entre, ancho) : null;
         if (posicion === 0) {
           if (esGuitarra) { pentagrama.addClef(clave, 'default', '8vb'); } else { pentagrama.addClef(clave); }
-          if (i === 0) { pentagrama.addTimeSignature('4/4'); }
+          if (pentagramaGrave) { pentagramaGrave.addClef('bass'); }
+          if (i === 0) {
+            pentagrama.addTimeSignature('4/4');
+            if (pentagramaGrave) { pentagramaGrave.addTimeSignature('4/4'); }
+          }
         }
-        if (i === total - 1) { pentagrama.setEndBarType(VF.Barline.type.END); }
+        if (i === total - 1) {
+          pentagrama.setEndBarType(VF.Barline.type.END);
+          if (pentagramaGrave) { pentagramaGrave.setEndBarType(VF.Barline.type.END); }
+        }
+        if (pentagramaGrave) {                              // las notas de las dos manos empiezan en la misma columna
+          var inicioNotas = Math.max(pentagrama.getNoteStartX(), pentagramaGrave.getNoteStartX());
+          pentagrama.setNoteStartX(inicioNotas);
+          pentagramaGrave.setNoteStartX(inicioNotas);
+        }
 
         var grupo = contexto.openGroup();
         grupo.setAttribute('class', 'compas');
         grupo.setAttribute('data-compas', String(datos.numero));
         pentagrama.setContext(contexto).draw();
-        preparado.formateador.format([preparado.voz], Math.max(20, pentagrama.getNoteEndX() - pentagrama.getNoteStartX() - 14));
+        if (pentagramaGrave) {
+          pentagramaGrave.setContext(contexto).draw();
+          var tipos = VF.StaveConnector.type;
+          if (posicion === 0) {                             // llave y línea al inicio del renglón
+            new VF.StaveConnector(pentagrama, pentagramaGrave).setType(tipos.BRACE).setContext(contexto).draw();
+            new VF.StaveConnector(pentagrama, pentagramaGrave).setType(tipos.SINGLE_LEFT).setContext(contexto).draw();
+          }
+          new VF.StaveConnector(pentagrama, pentagramaGrave).setType(tipos.SINGLE_RIGHT).setContext(contexto).draw();
+        }
+        preparado.formateador.format(preparado.voces, Math.max(20, pentagrama.getNoteEndX() - pentagrama.getNoteStartX() - 14));
         preparado.voz.draw(contexto, pentagrama);
         preparado.vigas.forEach(function (viga) { viga.setContext(contexto).draw(); });
+        if (pentagramaGrave) {
+          preparado.vozGraves.draw(contexto, pentagramaGrave);
+          preparado.vigasGraves.forEach(function (viga) { viga.setContext(contexto).draw(); });
+        }
         contexto.closeGroup();
 
         estado.geometria[i] = {
@@ -334,7 +395,7 @@
           xFin: pentagrama.getX() + pentagrama.getWidth(),
           yTexto: renglon.y,                                  // tipo de sección y número de compás van en esta franja
           yTope: renglon.y + DISENO.zonaTexto - 18,           // recuadro del compás: de aquí...
-          yFondo: pentagrama.getYForLine(4) + renglon.espacioAbajo,   // ...hasta aquí
+          yFondo: (pentagramaGrave || pentagrama).getYForLine(4) + renglon.espacioAbajo,   // ...hasta aquí (en el piano, bajo el pentagrama de fa)
           renglon: numeroRenglon
         };
         x += ancho;

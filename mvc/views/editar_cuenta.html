@@ -8,6 +8,7 @@ $var seccion: cuenta
     $:csrf_input()
     $:parcial.campo('nombre', 'Nombre *', 'text', valores.get('nombre', ''), errores.get('nombre', ''), True, 'minlength="2" maxlength="60" autocomplete="name" data-regla="texto:2-60" data-msg="El nombre debe tener entre 2 y 60 caracteres"')
     $:parcial.campo('correo', 'Correo electrónico *', 'email', valores.get('correo', ''), errores.get('correo', ''), True, 'maxlength="254" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" data-regla="correo" data-msg="Escribe un correo válido, por ejemplo nombre@correo.com"')
+    $:parcial.selector('instrumento', 'Instrumento *', INSTRUMENTOS, valores.get('instrumento', ''), errores.get('instrumento', ''), 'Elige un instrumento', True, 'data-msg="Elige el instrumento que vas a transcribir"')
 
     <div class="acciones acciones-columna">
       <button type="submit" class="boton">Guardar cambios</button>

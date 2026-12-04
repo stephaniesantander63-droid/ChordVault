@@ -39,9 +39,9 @@ def escribir_midi(destino: Path, notas: list[tuple[float, float, int]], bpm: int
     return destino
 
 
-def crear_usuario(correo: str = "ana@correo.com") -> int:
+def crear_usuario(correo: str = "ana@correo.com", instrumento: str = "Guitarra") -> int:
     fila = ModelUsuarios().insertarUsuario("Ana López", correo, "hash", "1.0",
-                                           "2026-11-27 10:00:00", "2026-11-27 10:00:00")
+                                           "2026-11-27 10:00:00", "2026-11-27 10:00:00", instrumento)
     return fila["id_usuario"]
 
 
@@ -159,7 +159,7 @@ class TestPartitura:
         del documento["instrumento"]
         documento["clave"] = "fa"
         assert partitura.documento_valido(documento)
-        documento["instrumento"] = "piano"
+        documento["instrumento"] = "piano"                     # un piano necesita también la mano izquierda
         assert not partitura.documento_valido(documento)
 
     def test_la_percusion_del_canal_10_se_ignora(self, almacen_dir):
@@ -253,6 +253,35 @@ class TestConversion:
         assert 60 <= fila["tempo_bpm"] <= 180
         documento = archivos.leer_json(fila["archivo_partitura"])
         assert len(documento["compases"]) >= 2
+
+    @pytest.mark.parametrize("instrumento,clave,programa,pentagrama_doble", [
+        ("Guitarra", "guitarra", 25, False), ("Piano", "piano", 0, True)])
+    def test_la_cuenta_decide_el_instrumento_de_la_partitura(self, sincrona, mp3_escala, instrumento, clave,
+                                                            programa, pentagrama_doble):
+        import mido
+        uid = crear_usuario(instrumento=instrumento)
+        cancion = crear_cancion(uid, mp3_escala)
+        conversion.iniciar(cancion["id_cancion"])
+        fila = fila_de(cancion["id_cancion"])
+        assert fila["estado_conversion"] == "lista"
+        documento = archivos.leer_json(fila["archivo_partitura"])
+        assert documento["instrumento"] == clave
+        assert all(("notas_graves" in c) == pentagrama_doble for c in documento["compases"])
+        mensajes = [m for pista in mido.MidiFile(str(archivos.ruta_segura(fila["archivo_midi"]))).tracks for m in pista]
+        assert [m.program for m in mensajes if m.type == "program_change"] == [programa]
+
+    def test_si_no_se_puede_consultar_el_instrumento_se_transcribe_como_guitarra(self, sincrona, mp3_escala,
+                                                                                monkeypatch, caplog):
+        def falla(self, id_usuario):
+            raise RuntimeError("sin conexión")
+        monkeypatch.setattr(ModelUsuarios, "instrumentoDe", falla)
+        uid = crear_usuario(instrumento="Piano")
+        cancion = crear_cancion(uid, mp3_escala)
+        conversion.iniciar(cancion["id_cancion"])
+        fila = fila_de(cancion["id_cancion"])
+        assert fila["estado_conversion"] == "lista"                                 # la conversión no se cae
+        assert archivos.leer_json(fila["archivo_partitura"])["instrumento"] == "guitarra"
+        assert "No se pudo consultar el instrumento" in caplog.text
 
     def test_audio_en_silencio_termina_en_error_sin_notas(self, sincrona, mp3_silencio):
         uid = crear_usuario()

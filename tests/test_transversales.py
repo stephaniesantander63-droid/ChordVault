@@ -87,7 +87,7 @@ class TestRNT02NoEncontrado:
 class TestRNT06Csrf:
     def test_post_sin_token_se_rechaza(self, cliente, bd):
         cliente.entrar()
-        r = cliente.post("/editar_cuenta", {"nombre": "Hackeado", "correo": "ana@correo.com", "instrumento": ""},
+        r = cliente.post("/editar_cuenta", {"nombre": "Hackeado", "correo": "ana@correo.com", "instrumento": "Guitarra"},
                          csrf=False)
         assert r.estado == 400
         assert "La solicitud no es válida. Recarga la página e inténtalo de nuevo" in r.html
@@ -95,7 +95,7 @@ class TestRNT06Csrf:
 
     def test_token_equivocado(self, cliente, bd):
         cliente.entrar()
-        r = cliente.post("/editar_cuenta", {"nombre": "Hackeado", "correo": "ana@correo.com", "instrumento": ""},
+        r = cliente.post("/editar_cuenta", {"nombre": "Hackeado", "correo": "ana@correo.com", "instrumento": "Guitarra"},
                          csrf="token-inventado")
         assert r.estado == 400
         assert bd.filas("usuarios")[0]["nombre"] == "Ana López"
@@ -104,7 +104,7 @@ class TestRNT06Csrf:
         cliente.entrar()
         otro = Navegador(app).entrar(nombre="Beto", correo="beto@correo.com")
         token_de_beto = otro.csrf()
-        r = cliente.post("/editar_cuenta", {"nombre": "Hackeado", "correo": "ana@correo.com", "instrumento": ""},
+        r = cliente.post("/editar_cuenta", {"nombre": "Hackeado", "correo": "ana@correo.com", "instrumento": "Guitarra"},
                          csrf=token_de_beto)
         assert r.estado == 400
 
@@ -168,7 +168,7 @@ class TestRNT07Errores:
             raise ValueError("fallo fuera de un controlador")
         monkeypatch.setattr(sesion, "escribir_cookie", lambda: None)
         monkeypatch.setattr("mvc.services.pipeline._revisar_tamano", explota)
-        r = cliente.post("/editar_cuenta", {"nombre": "Ana", "correo": "ana@correo.com", "instrumento": ""})
+        r = cliente.post("/editar_cuenta", {"nombre": "Ana", "correo": "ana@correo.com", "instrumento": "Guitarra"})
         assert r.estado == 500
         assert "Código: E999" in r.html and "ValueError" not in r.html
 
